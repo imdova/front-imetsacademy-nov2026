@@ -195,6 +195,41 @@ export async function getRecommended(): Promise<Recommended[]> {
   return structuredClone(recommended);
 }
 
+export type LiveSession = {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  joinable: boolean;
+};
+
+export type LearningInsights = {
+  learningTime: string;
+  lessonsCompleted: number;
+  modulesCompleted: number;
+};
+
+const upcomingSessions: LiveSession[] = [
+  { id: "ls_1", title: "Strategic Planning Workshop", date: "Tue, Dec 16", time: "7:00 PM (Cairo)", joinable: true },
+  { id: "ls_2", title: "Leadership & Team Management", date: "Thu, Dec 18", time: "7:00 PM (Cairo)", joinable: false },
+];
+
+const insights: LearningInsights = {
+  learningTime: "28h 40m",
+  lessonsCompleted: 48,
+  modulesCompleted: 6,
+};
+
+export async function getUpcomingSessions(): Promise<LiveSession[]> {
+  await delay();
+  return structuredClone(upcomingSessions);
+}
+
+export async function getLearningInsights(): Promise<LearningInsights> {
+  await delay();
+  return structuredClone(insights);
+}
+
 export async function getLearningProgress(): Promise<LearningProgress> {
   await delay();
   const total = enrollments.length;

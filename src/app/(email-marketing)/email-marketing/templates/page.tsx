@@ -15,7 +15,6 @@ import {
   MailOpen,
   MoreHorizontal,
   MousePointerClick,
-  Play,
   Plus,
   Search,
   Target,

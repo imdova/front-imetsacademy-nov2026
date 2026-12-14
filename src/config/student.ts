@@ -19,7 +19,7 @@ export type StudentNavItem = {
 };
 
 export const studentNav: StudentNavItem[] = [
-  { label: "Dashboard", href: routes.student.dashboard, icon: "dashboard" },
+  { label: "My Dashboard", href: routes.student.dashboard, icon: "dashboard" },
   { label: "My Profile", href: routes.student.profile, icon: "profile" },
   { label: "My Courses", href: routes.student.courses, icon: "courses" },
   { label: "Certificates", href: routes.student.certificates, icon: "certificates" },

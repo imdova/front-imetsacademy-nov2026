@@ -18,7 +18,8 @@ export function DonutChart({
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
   const total = segments.reduce((a, s) => a + s.value, 0) || 1;
-  let offset = 0;
+  const lengths = segments.map((s) => (s.value / total) * c);
+  const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
 
   return (
     <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={centerLabel}>
@@ -31,9 +32,9 @@ export function DonutChart({
           stroke="var(--em-neutral-100)"
           strokeWidth={thickness}
         />
-        {segments.map((s) => {
-          const len = (s.value / total) * c;
-          const el = (
+        {segments.map((s, i) => {
+          const len = lengths[i]!;
+          return (
             <circle
               key={s.label}
               cx={size / 2}
@@ -43,11 +44,9 @@ export function DonutChart({
               stroke={s.color}
               strokeWidth={thickness}
               strokeDasharray={`${len} ${c - len}`}
-              strokeDashoffset={-offset}
+              strokeDashoffset={-offsets[i]!}
             />
           );
-          offset += len;
-          return el;
         })}
       </g>
       <text

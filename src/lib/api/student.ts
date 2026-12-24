@@ -1,6 +1,11 @@
 import "server-only";
 import { apiFetch, unwrap } from "@/lib/api/client";
-import type { Enrollment, EnrollmentStatus, StudentProfile } from "@/features/student/data";
+import type {
+  Enrollment,
+  EnrollmentStatus,
+  LiveSession,
+  StudentProfile,
+} from "@/features/student/data";
 
 /**
  * HTTP adapter (NestJS) for the signed-in student's portal data.
@@ -36,6 +41,7 @@ type ApiEnrollmentCourse = {
   level?: string;
   durationWeeks?: number;
   lessonsCount?: number;
+  hoursCount?: number;
 };
 
 type ApiEnrollment = {
@@ -43,9 +49,35 @@ type ApiEnrollment = {
   courseSlug: string;
   status?: EnrollmentStatus;
   progress?: number;
+  minutesSpent?: number;
   currentLessonId?: string | null;
   courseId?: ApiEnrollmentCourse | string | null;
 };
+
+type ApiLiveSession = {
+  id: string;
+  title: string;
+  startsAt: string;
+  durationMinutes?: number;
+  host?: string;
+  joinUrl?: string | null;
+  courseSlug?: string | null;
+  status?: string;
+};
+
+const CAIRO = "Africa/Cairo";
+const dateFmt = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: CAIRO,
+});
+const timeFmt = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: CAIRO,
+});
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -100,6 +132,26 @@ export async function listEnrollments(): Promise<Enrollment[]> {
       lessons: course?.lessonsCount ?? 0,
       progress: typeof e.progress === "number" ? e.progress : 0,
       status: e.status ?? "not-started",
+      minutesSpent: typeof e.minutesSpent === "number" ? e.minutesSpent : 0,
+      hoursCount: course?.hoursCount ?? 0,
+    };
+  });
+}
+
+export async function getUpcomingSessions(): Promise<LiveSession[]> {
+  const res = await apiFetch("/live-sessions/upcoming?limit=6", { auth: true });
+  const list = unwrap<ApiLiveSession[]>(res) ?? [];
+  const now = Date.now();
+  return list.map((s) => {
+    const when = new Date(s.startsAt);
+    return {
+      id: s.id,
+      title: s.title,
+      date: dateFmt.format(when),
+      time: `${timeFmt.format(when)} (Cairo)`,
+      // Joinable once it's within the next 2 hours (or already live).
+      joinable: s.status === "live" || when.getTime() - now <= 2 * 60 * 60 * 1000,
+      ...(s.joinUrl ? { joinUrl: s.joinUrl } : {}),
     };
   });
 }

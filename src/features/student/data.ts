@@ -46,6 +46,10 @@ export type Enrollment = {
   progress: number;
   status: EnrollmentStatus;
   nextModule?: string;
+  /** Tracked learning minutes (api mode); mock data omits it. */
+  minutesSpent?: number;
+  /** Course length in hours, used to estimate learning time before tracking exists. */
+  hoursCount?: number;
 };
 
 export type LearningProgress = {
@@ -207,6 +211,7 @@ export type LiveSession = {
   date: string;
   time: string;
   joinable: boolean;
+  joinUrl?: string;
 };
 
 export type LearningInsights = {
@@ -227,8 +232,7 @@ const insights: LearningInsights = {
 };
 
 export async function getUpcomingSessions(): Promise<LiveSession[]> {
-  // No live-sessions backend yet; real accounts see an empty state.
-  if (serverEnv.DATA_SOURCE === "api") return [];
+  if (serverEnv.DATA_SOURCE === "api") return studentApi.getUpcomingSessions();
   await delay();
   return structuredClone(upcomingSessions);
 }
@@ -241,8 +245,16 @@ export async function getLearningInsights(): Promise<LearningInsights> {
       0,
     );
     const modulesCompleted = list.filter((e) => e.status === "completed").length;
-    // Total learning time isn't tracked by the API yet.
-    return { learningTime: "—", lessonsCompleted, modulesCompleted };
+    // Prefer tracked minutes; fall back to a progress-based estimate until the
+    // player reports time for every enrollment.
+    const tracked = list.reduce((sum, e) => sum + (e.minutesSpent ?? 0), 0);
+    const estimated = list.reduce(
+      (sum, e) => sum + Math.round(((e.hoursCount ?? 0) * 60 * e.progress) / 100),
+      0,
+    );
+    const minutes = tracked > 0 ? tracked : estimated;
+    const learningTime = `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+    return { learningTime, lessonsCompleted, modulesCompleted };
   }
   await delay();
   return structuredClone(insights);

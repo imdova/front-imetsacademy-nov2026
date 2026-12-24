@@ -186,7 +186,7 @@ export default async function StudentDashboardPage() {
               View All Courses <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
           </header>
-          {featured && (
+          {featured ? (
             <div className="flex flex-col gap-4 sm:flex-row">
               <div className="relative grid h-32 w-full shrink-0 place-items-center overflow-hidden rounded-lg bg-gradient-to-br from-primary to-navy-900 sm:w-48">
                 <GraduationCap className="absolute end-2 bottom-1 size-14 text-white/10" aria-hidden />
@@ -213,6 +213,14 @@ export default async function StudentDashboardPage() {
                 </Button>
               </div>
             </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <span className="grid size-12 place-items-center rounded-pill bg-primary-50 text-primary">
+                <PlayCircle className="size-6" aria-hidden />
+              </span>
+              <p className="text-body-sm text-ink-muted">You&apos;re not enrolled in any course yet.</p>
+              <Button asChild size="sm"><Link href={routes.courses}>Browse Courses</Link></Button>
+            </div>
           )}
         </Card>
 
@@ -225,6 +233,14 @@ export default async function StudentDashboardPage() {
               View Calendar <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
           </header>
+          {sessions.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              <span className="grid size-10 place-items-center rounded-pill bg-surface-alt text-ink-subtle">
+                <CalendarDays className="size-5" aria-hidden />
+              </span>
+              <p className="text-body-sm text-ink-muted">No upcoming live sessions.</p>
+            </div>
+          ) : (
           <ul className="space-y-3">
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center gap-3 rounded-lg border border-border p-3">
@@ -247,6 +263,7 @@ export default async function StudentDashboardPage() {
               </li>
             ))}
           </ul>
+          )}
         </Card>
       </div>
 
@@ -261,6 +278,15 @@ export default async function StudentDashboardPage() {
               View All <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
           </header>
+          {enrolledTop.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <span className="grid size-12 place-items-center rounded-pill bg-primary-50 text-primary">
+                <BookOpen className="size-6" aria-hidden />
+              </span>
+              <p className="text-body-sm text-ink-muted">You haven&apos;t enrolled in any courses yet.</p>
+              <Button asChild size="sm"><Link href={routes.courses}>Explore Courses</Link></Button>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {enrolledTop.map((c, i) => {
               const badge = statusBadge[c.status];
@@ -283,6 +309,7 @@ export default async function StudentDashboardPage() {
               );
             })}
           </div>
+          )}
         </Card>
 
         <Card className="p-5">

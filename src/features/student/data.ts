@@ -1,5 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { delay } from "@/lib/delay";
+import { serverEnv } from "@/lib/env.server";
+import * as studentApi from "@/lib/api/student";
 
 /* Student portal mock data (UI preview; replaced by the backend later). */
 
@@ -171,6 +174,7 @@ const recommended: Recommended[] = [
 ];
 
 export async function getStudentProfile(): Promise<StudentProfile> {
+  if (serverEnv.DATA_SOURCE === "api") return studentApi.getProfile();
   await delay();
   return structuredClone(profile);
 }
@@ -185,10 +189,12 @@ export async function getAchievements(): Promise<Achievement[]> {
   return structuredClone(achievements);
 }
 
-export async function getEnrollments(): Promise<Enrollment[]> {
+/** Memoized per request so progress/insights derived from it share one fetch. */
+export const getEnrollments = cache(async (): Promise<Enrollment[]> => {
+  if (serverEnv.DATA_SOURCE === "api") return studentApi.listEnrollments();
   await delay();
   return structuredClone(enrollments);
-}
+});
 
 export async function getRecommended(): Promise<Recommended[]> {
   await delay();
@@ -221,23 +227,35 @@ const insights: LearningInsights = {
 };
 
 export async function getUpcomingSessions(): Promise<LiveSession[]> {
+  // No live-sessions backend yet; real accounts see an empty state.
+  if (serverEnv.DATA_SOURCE === "api") return [];
   await delay();
   return structuredClone(upcomingSessions);
 }
 
 export async function getLearningInsights(): Promise<LearningInsights> {
+  if (serverEnv.DATA_SOURCE === "api") {
+    const list = await getEnrollments();
+    const lessonsCompleted = list.reduce(
+      (sum, e) => sum + Math.round((e.lessons * e.progress) / 100),
+      0,
+    );
+    const modulesCompleted = list.filter((e) => e.status === "completed").length;
+    // Total learning time isn't tracked by the API yet.
+    return { learningTime: "—", lessonsCompleted, modulesCompleted };
+  }
   await delay();
   return structuredClone(insights);
 }
 
 export async function getLearningProgress(): Promise<LearningProgress> {
-  await delay();
-  const total = enrollments.length;
-  const completed = enrollments.filter((e) => e.status === "completed").length;
-  const inProgress = enrollments.filter((e) => e.status === "in-progress").length;
-  const notStarted = enrollments.filter((e) => e.status === "not-started").length;
-  const percent = Math.round(
-    enrollments.reduce((sum, e) => sum + e.progress, 0) / enrollments.length,
-  );
+  const list = await getEnrollments();
+  const total = list.length;
+  const completed = list.filter((e) => e.status === "completed").length;
+  const inProgress = list.filter((e) => e.status === "in-progress").length;
+  const notStarted = list.filter((e) => e.status === "not-started").length;
+  const percent = total
+    ? Math.round(list.reduce((sum, e) => sum + e.progress, 0) / total)
+    : 0;
   return { percent, total, inProgress, completed, notStarted };
 }

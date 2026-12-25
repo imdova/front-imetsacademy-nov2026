@@ -152,6 +152,9 @@ const IMPLEMENTED = new Set<SectionKey>([
   "course-settings",
   "enrollment",
   "seo",
+  "certificates",
+  "localization",
+  "payments",
 ]);
 
 const SECTION_HINT: Partial<Record<SectionKey, string>> = {
@@ -160,6 +163,9 @@ const SECTION_HINT: Partial<Record<SectionKey, string>> = {
   "course-settings": "Defaults and rules applied to courses across the catalog.",
   enrollment: "Control how learners enroll in and access courses.",
   seo: "Search-engine metadata and analytics for the public site.",
+  certificates: "Completion certificates issued to learners.",
+  localization: "Language and right-to-left layout preferences.",
+  payments: "Commission, payouts, and which payment methods are accepted.",
 };
 
 type SectionProps = {
@@ -184,6 +190,12 @@ function SectionContent({
       return <EnrollmentSettings form={form} set={set} />;
     case "seo":
       return <SeoSettings form={form} set={set} />;
+    case "certificates":
+      return <CertificateSettings form={form} set={set} />;
+    case "localization":
+      return <LocalizationSettings form={form} set={set} />;
+    case "payments":
+      return <PaymentSettings form={form} set={set} />;
     default:
       return <Placeholder label={current.label} Icon={current.icon} />;
   }
@@ -400,6 +412,124 @@ function SeoSettings({ form, set }: SectionProps) {
             <PrefRow icon={Globe} title="Enable Sitemap" hint="Generate a sitemap.xml for search engines." checked={form.enableSitemap} onChange={(v) => set("enableSitemap", v)} />
           </ul>
         </div>
+      </section>
+    </div>
+  );
+}
+
+function CertificateSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Award className="size-5 text-primary" aria-hidden="true" />
+          Certificates
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Award} title="Issue Certificates" hint="Give learners a certificate when they complete a course." checked={form.certificatesEnabled} onChange={(v) => set("certificatesEnabled", v)} />
+          <PrefRow icon={Palette} title="Show Platform Logo" hint="Display the IMETS Academy logo on certificates." checked={form.certificateShowLogo} onChange={(v) => set("certificateShowLogo", v)} />
+        </ul>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <Field label="Signatory Name">
+            <input value={form.certificateSignatory} onChange={(e) => set("certificateSignatory", e.target.value)} className={inputCls} />
+          </Field>
+          <Field label="Signatory Title">
+            <input value={form.certificateSignatoryTitle} onChange={(e) => set("certificateSignatoryTitle", e.target.value)} className={inputCls} />
+          </Field>
+          <Field label="Minimum Completion to Issue (%)">
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={form.certificateMinCompletion}
+              onChange={(e) => set("certificateMinCompletion", Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+              className={inputCls}
+            />
+          </Field>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function LocalizationSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Globe className="size-5 text-primary" aria-hidden="true" />
+          Language & Layout
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Globe} title="Right-to-Left (RTL) Layout" hint="Enable RTL layout for Arabic and other RTL languages." checked={form.rtlEnabled} onChange={(v) => set("rtlEnabled", v)} />
+          <PrefRow icon={Globe} title="Auto-Detect Language" hint="Pick the visitor's language from their browser." checked={form.autoDetectLanguage} onChange={(v) => set("autoDetectLanguage", v)} />
+        </ul>
+        <div className="mt-5">
+          <SelectRow icon={Globe} label="Fallback Language" value={form.fallbackLanguage} onChange={(v) => set("fallbackLanguage", v)} options={["English", "العربية", "Français"]} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PaymentSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <CreditCard className="size-5 text-primary" aria-hidden="true" />
+          Payouts
+        </h3>
+        <div className="mt-4 grid gap-5 sm:grid-cols-3">
+          <Field label="Platform Commission (%)">
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={form.commissionPercent}
+              onChange={(e) => set("commissionPercent", Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Minimum Payout">
+            <input
+              type="number"
+              min={0}
+              value={form.minPayout}
+              onChange={(e) => set("minPayout", Math.max(0, Number(e.target.value) || 0))}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Payout Schedule">
+            <div className="relative flex items-center">
+              <Calendar className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
+              <select
+                value={form.payoutSchedule}
+                onChange={(e) => set("payoutSchedule", e.target.value)}
+                className={cn(inputCls, "cursor-pointer appearance-none ps-9 pe-9")}
+              >
+                {["Weekly", "Biweekly", "Monthly"].map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute end-3 size-4 text-ink-subtle" aria-hidden="true" />
+            </div>
+          </Field>
+        </div>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <CreditCard className="size-5 text-primary" aria-hidden="true" />
+          Accepted Methods
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={CreditCard} title="Credit / Debit (Stripe)" hint="Accept card payments via Stripe." checked={form.enableStripe} onChange={(v) => set("enableStripe", v)} />
+          <PrefRow icon={CreditCard} title="PayPal" hint="Accept payments via PayPal." checked={form.enablePaypal} onChange={(v) => set("enablePaypal", v)} />
+          <PrefRow icon={CreditCard} title="Bank Transfer" hint="Allow manual bank-transfer payments." checked={form.enableBankTransfer} onChange={(v) => set("enableBankTransfer", v)} />
+        </ul>
+        <p className="mt-4 text-caption text-ink-subtle">
+          API keys and gateway credentials are managed under Integrations.
+        </p>
       </section>
     </div>
   );

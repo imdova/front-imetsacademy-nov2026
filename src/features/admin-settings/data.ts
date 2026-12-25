@@ -38,6 +38,23 @@ export type PlatformSettings = {
   metaDescription: string;
   googleAnalyticsId: string;
   enableSitemap: boolean;
+  // Certificates
+  certificatesEnabled: boolean;
+  certificateSignatory: string;
+  certificateSignatoryTitle: string;
+  certificateShowLogo: boolean;
+  certificateMinCompletion: number; // 0-100
+  // Localization
+  rtlEnabled: boolean;
+  autoDetectLanguage: boolean;
+  fallbackLanguage: string;
+  // Payments & payouts (toggles/values only — no credentials)
+  commissionPercent: number; // 0-100
+  minPayout: number;
+  payoutSchedule: string;
+  enableStripe: boolean;
+  enablePaypal: boolean;
+  enableBankTransfer: boolean;
 };
 
 // Mutable in-process store (survives for the server process lifetime only).
@@ -71,6 +88,20 @@ let store: PlatformSettings = {
     "Advance your career with expert-led business, management, and leadership courses from IMETS Academy.",
   googleAnalyticsId: "",
   enableSitemap: true,
+  certificatesEnabled: true,
+  certificateSignatory: "IMETS Academy",
+  certificateSignatoryTitle: "Program Director",
+  certificateShowLogo: true,
+  certificateMinCompletion: 100,
+  rtlEnabled: true,
+  autoDetectLanguage: true,
+  fallbackLanguage: "English",
+  commissionPercent: 20,
+  minPayout: 50,
+  payoutSchedule: "Monthly",
+  enableStripe: true,
+  enablePaypal: true,
+  enableBankTransfer: false,
 };
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {

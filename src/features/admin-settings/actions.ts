@@ -43,6 +43,23 @@ const settingsPatchSchema = z.object({
   metaDescription: z.string().trim().max(320),
   googleAnalyticsId: z.string().trim().max(40),
   enableSitemap: z.boolean(),
+  // Certificates
+  certificatesEnabled: z.boolean(),
+  certificateSignatory: z.string().trim().max(80),
+  certificateSignatoryTitle: z.string().trim().max(80),
+  certificateShowLogo: z.boolean(),
+  certificateMinCompletion: z.number().int().min(0).max(100),
+  // Localization
+  rtlEnabled: z.boolean(),
+  autoDetectLanguage: z.boolean(),
+  fallbackLanguage: z.string().trim().min(1),
+  // Payments & payouts
+  commissionPercent: z.number().int().min(0).max(100),
+  minPayout: z.number().min(0).max(100000),
+  payoutSchedule: z.string().trim().min(1),
+  enableStripe: z.boolean(),
+  enablePaypal: z.boolean(),
+  enableBankTransfer: z.boolean(),
 });
 
 /** Persist the general platform settings. */

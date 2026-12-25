@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
-import { AdminPlaceholder } from "@/components/shared/admin-placeholder";
 import { routes } from "@/config/routes";
+import { AdminPageHeader } from "@/components/shared/admin-page-header";
+import { getReports } from "@/features/admin-reports/get-reports";
+import { ReportsView } from "@/features/admin-reports/components/reports-view";
 
 export const metadata: Metadata = { title: "Reports · Admin" };
 
-export default function Page() {
+export default async function AdminReportsPage() {
+  const data = await getReports();
+
   return (
-    <AdminPlaceholder
-      title="Reports"
-      breadcrumbs={[{ label: "Dashboard", href: routes.admin.dashboard }, { label: "Reports" }]}
-    />
+    <div className="space-y-6 p-4 md:p-6 lg:p-8">
+      <AdminPageHeader
+        title="Reports"
+        description="Revenue, enrollments, and pipeline — derived from your current data."
+        breadcrumbs={[{ label: "Dashboard", href: routes.admin.dashboard }, { label: "Reports" }]}
+      />
+      <ReportsView data={data} />
+    </div>
   );
 }

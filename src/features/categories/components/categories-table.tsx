@@ -27,6 +27,7 @@ import { routes } from "@/config/routes";
 import type { AdminCategory } from "@/features/categories/data";
 import { CATEGORY_ICONS, colorTint } from "@/features/categories/icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
 import { deleteCategoryAction, duplicateCategoryAction } from "@/features/categories/actions";
 
 function StatusPill({ status }: { status: AdminCategory["status"] }) {
@@ -143,16 +144,23 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
     });
   }
 
+  const { success, error } = useToast();
   const [bulkPending, startBulk] = useTransition();
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   function bulkDelete() {
     const ids = [...selected];
     if (ids.length === 0) return;
     startBulk(async () => {
-      for (const id of ids) await deleteCategoryAction(id);
+      let ok = 0;
+      for (const id of ids) {
+        const res = await deleteCategoryAction(id);
+        if (res.ok) ok += 1;
+      }
       setItems((prev) => prev.filter((c) => !selected.has(c.id)));
       setSelected(new Set());
       setConfirmBulkDelete(false);
+      if (ok > 0) success(`${ok} categor${ok === 1 ? "y" : "ies"} deleted.`);
+      if (ok < ids.length) error(`${ids.length - ok} could not be deleted.`);
     });
   }
 
@@ -354,13 +362,19 @@ function CategoryRowActions({
   onDeleted: (id: string) => void;
   onDuplicated: (source: AdminCategory, created: { id: string; name: string; slug: string }) => void;
 }) {
+  const { success, error } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function onDuplicate() {
     startTransition(async () => {
       const res = await duplicateCategoryAction(category.id);
-      if (res.ok) onDuplicated(category, { id: res.id, name: res.name, slug: res.slug });
+      if (res.ok) {
+        success(`Duplicated "${category.name}".`);
+        onDuplicated(category, { id: res.id, name: res.name, slug: res.slug });
+      } else {
+        error(res.message);
+      }
     });
   }
   function onDelete() {
@@ -368,7 +382,10 @@ function CategoryRowActions({
       const res = await deleteCategoryAction(category.id);
       if (res.ok) {
         setConfirmOpen(false);
+        success(`Deleted "${category.name}".`);
         onDeleted(category.id);
+      } else {
+        error(res.message);
       }
     });
   }

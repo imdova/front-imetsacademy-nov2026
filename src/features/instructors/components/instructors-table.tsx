@@ -25,6 +25,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { formatCount, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { setInstructorStatusAction } from "@/features/instructors/actions";
+import { useToast } from "@/components/ui/toast";
 import type {
   AdminInstructor,
   ExpertiseTint,
@@ -97,14 +98,22 @@ export function InstructorsTable({ instructors }: { instructors: AdminInstructor
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const router = useRouter();
+  const { success, error } = useToast();
   const [bulkPending, startBulk] = useTransition();
   function bulkStatus(status: InstructorStatus) {
     const ids = [...selected];
     if (ids.length === 0) return;
     startBulk(async () => {
-      for (const id of ids) await setInstructorStatusAction(id, status);
+      let ok = 0;
+      for (const id of ids) {
+        const res = await setInstructorStatusAction(id, status);
+        if (res.ok) ok += 1;
+      }
       setSelected(new Set());
       router.refresh();
+      const verb = status === "active" ? "approved" : "updated";
+      if (ok > 0) success(`${ok} instructor${ok === 1 ? "" : "s"} ${verb}.`);
+      if (ok < ids.length) error(`${ids.length - ok} could not be updated.`);
     });
   }
 
@@ -386,12 +395,24 @@ function PagerBtn({ label, disabled, onClick, children }: { label: string; disab
 
 function RowActions({ ins }: { ins: AdminInstructor }) {
   const router = useRouter();
+  const { success, error } = useToast();
   const [pending, startTransition] = useTransition();
+
+  const LABEL: Record<InstructorStatus, string> = {
+    active: "approved",
+    inactive: "deactivated",
+    pending: "set to pending",
+  };
 
   function change(status: InstructorStatus) {
     startTransition(async () => {
       const res = await setInstructorStatusAction(ins.id, status);
-      if (res.ok) router.refresh();
+      if (res.ok) {
+        success(`${ins.name} ${LABEL[status]}.`);
+        router.refresh();
+      } else {
+        error(res.error);
+      }
     });
   }
 

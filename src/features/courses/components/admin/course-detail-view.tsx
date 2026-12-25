@@ -33,6 +33,7 @@ import type { CourseWithRelations } from "@/features/courses/schemas";
 import { COURSE_STATUS_LABEL } from "@/features/courses/schemas";
 import { EnrollmentsTab } from "@/features/courses/components/admin/enrollments-tab";
 import { updateCourseSettingsAction } from "@/features/courses/admin-actions";
+import { useToast } from "@/components/ui/toast";
 import { formatCount, formatPrice } from "@/lib/format";
 import { Avatar } from "@/components/shared/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -65,8 +66,8 @@ function levelFor(months: number): "Beginner" | "Intermediate" | "Advanced" {
 
 export function CourseDetailView({ course }: { course: CourseWithRelations }) {
   const router = useRouter();
+  const { success, error } = useToast();
   const [isSaving, startSave] = useTransition();
-  const [saveMsg, setSaveMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
   const [tab, setTab] = useState<TabKey>("overview");
   const [status, setStatus] = useState(course.status);
@@ -90,7 +91,6 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
     const list = Number(fullPrice) || 0;
     const disc = discountPrice === "" ? null : Number(discountPrice);
     const hasDiscount = disc != null && disc > 0 && disc < list;
-    setSaveMsg(null);
     startSave(async () => {
       const res = await updateCourseSettingsAction(
         { id: course.id, slug: course.slug },
@@ -103,10 +103,10 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
         },
       );
       if (res.ok) {
-        setSaveMsg({ tone: "ok", text: "Settings saved." });
+        success("Settings saved.");
         router.refresh();
       } else {
-        setSaveMsg({ tone: "err", text: res.error });
+        error(res.error);
       }
     });
   }
@@ -335,17 +335,6 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
               <CircleCheck className="size-4" aria-hidden="true" />
               {isSaving ? "Saving…" : "Save changes"}
             </Button>
-            {saveMsg && (
-              <p
-                role="status"
-                className={cn(
-                  "text-caption font-semibold",
-                  saveMsg.tone === "ok" ? "text-success" : "text-danger",
-                )}
-              >
-                {saveMsg.text}
-              </p>
-            )}
           </div>
         </div>
 

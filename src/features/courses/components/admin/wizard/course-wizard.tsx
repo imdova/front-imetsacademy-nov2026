@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, FilePlus2, FileText, Layers, Rocket, Save } from "lucide-react";
 import { routes } from "@/config/routes";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { AdminPageHeader } from "@/components/shared/admin-page-header";
 import {
   createCourseFormSchema,
@@ -53,6 +54,7 @@ export function CourseWizard({
   courseRef?: { id: string; slug: string };
 }) {
   const router = useRouter();
+  const toast = useToast();
   const isEdit = mode === "edit";
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -84,10 +86,12 @@ export function CourseWizard({
               ? await updateCourseAction(courseRef, payload)
               : await createCourseAction(payload);
           if (res.ok) {
+            toast.success(isEdit ? "Course changes saved." : "Course created.");
             router.push(isEdit ? routes.admin.courseDetail(res.slug) : routes.admin.courses);
             router.refresh();
           } else {
             setError(res.error);
+            toast.error(res.error);
           }
         });
       },

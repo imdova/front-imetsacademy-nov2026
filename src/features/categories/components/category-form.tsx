@@ -25,6 +25,7 @@ import {
 import { routes } from "@/config/routes";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import {
   CATEGORY_COLOR_HEX,
@@ -72,6 +73,7 @@ export function CategoryForm({
   const noun = isSub ? "Subcategory" : "Category";
   const uid = useId();
   const router = useRouter();
+  const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -122,8 +124,11 @@ export function CategoryForm({
             });
       setNote(res);
       if (res.ok) {
+        toast.success(res.message);
         router.push(routes.admin.categories);
         router.refresh();
+      } else {
+        toast.error(res.message);
       }
     });
   }

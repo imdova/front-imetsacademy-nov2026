@@ -31,6 +31,7 @@ import {
 } from "@/features/courses/schemas";
 import { routes } from "@/config/routes";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
 import {
   deleteCourseAction,
   duplicateCourseAction,
@@ -255,6 +256,7 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
 
   // ── Bulk actions ──────────────────────────────────────────
   const router = useRouter();
+  const { success, error } = useToast();
   const [bulkPending, startBulk] = useTransition();
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
@@ -268,9 +270,15 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
     const refs = selectedRefs();
     if (refs.length === 0) return;
     startBulk(async () => {
-      for (const ref of refs) await updateCourseSettingsAction(ref, { status: "archived" });
+      let ok = 0;
+      for (const ref of refs) {
+        const res = await updateCourseSettingsAction(ref, { status: "archived" });
+        if (res.ok) ok += 1;
+      }
       setSelected(new Set());
       router.refresh();
+      if (ok > 0) success(`${ok} course${ok === 1 ? "" : "s"} archived.`);
+      if (ok < refs.length) error(`${refs.length - ok} could not be archived.`);
     });
   }
 
@@ -278,10 +286,16 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
     const refs = selectedRefs();
     if (refs.length === 0) return;
     startBulk(async () => {
-      for (const ref of refs) await deleteCourseAction(ref);
+      let ok = 0;
+      for (const ref of refs) {
+        const res = await deleteCourseAction(ref);
+        if (res.ok) ok += 1;
+      }
       setSelected(new Set());
       setConfirmBulkDelete(false);
       router.refresh();
+      if (ok > 0) success(`${ok} course${ok === 1 ? "" : "s"} deleted.`);
+      if (ok < refs.length) error(`${refs.length - ok} could not be deleted.`);
     });
   }
 
@@ -640,6 +654,7 @@ const iconActionDanger =
 
 function RowActions({ course }: { course: CourseWithRelations }) {
   const router = useRouter();
+  const { success, error } = useToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const ref = { id: course.id, slug: course.slug };
@@ -647,7 +662,12 @@ function RowActions({ course }: { course: CourseWithRelations }) {
   function onDuplicate() {
     startTransition(async () => {
       const res = await duplicateCourseAction(ref);
-      if (res.ok) router.push(routes.admin.editCourse(res.slug));
+      if (res.ok) {
+        success(`Duplicated "${course.title}" as a draft.`);
+        router.push(routes.admin.editCourse(res.slug));
+      } else {
+        error(res.error);
+      }
     });
   }
   function onDelete() {
@@ -655,7 +675,10 @@ function RowActions({ course }: { course: CourseWithRelations }) {
       const res = await deleteCourseAction(ref);
       if (res.ok) {
         setConfirmOpen(false);
+        success(`Deleted "${course.title}".`);
         router.refresh();
+      } else {
+        error(res.error);
       }
     });
   }

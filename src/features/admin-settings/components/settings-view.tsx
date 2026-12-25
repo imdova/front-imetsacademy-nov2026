@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Award,
@@ -28,7 +29,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/components/ui/toast";
 import { Logo } from "@/components/layout/logo";
+import { updatePlatformSettingsAction } from "@/features/admin-settings/actions";
+import type { PlatformSettings } from "@/features/admin-settings/data";
 import { cn } from "@/lib/utils";
 
 type SectionKey =
@@ -62,9 +66,26 @@ const SECTIONS: { key: SectionKey; label: string; icon: LucideIcon }[] = [
   { key: "backup", label: "Backup & Maintenance", icon: Database },
 ];
 
-export function SettingsView() {
+export function SettingsView({ settings }: { settings: PlatformSettings }) {
+  const router = useRouter();
+  const { success, error } = useToast();
   const [section, setSection] = useState<SectionKey>("general");
   const current = SECTIONS.find((s) => s.key === section)!;
+
+  const [form, setForm] = useState<PlatformSettings>(settings);
+  const [saving, startSave] = useTransition();
+
+  function save() {
+    startSave(async () => {
+      const res = await updatePlatformSettingsAction(form);
+      if (res.ok) {
+        success("Settings saved.");
+        router.refresh();
+      } else {
+        error(res.error);
+      }
+    });
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -106,25 +127,34 @@ export function SettingsView() {
               </p>
             </div>
           </div>
-          <Button className="shrink-0">
-            <Save className="size-4" aria-hidden="true" />
-            Save Changes
-          </Button>
+          {section === "general" && (
+            <Button className="shrink-0" onClick={save} disabled={saving}>
+              <Save className="size-4" aria-hidden="true" />
+              {saving ? "Saving…" : "Save Changes"}
+            </Button>
+          )}
         </div>
 
-        {section === "general" ? <GeneralSettings /> : <Placeholder label={current.label} Icon={current.icon} />}
+        {section === "general" ? (
+          <GeneralSettings form={form} setForm={setForm} />
+        ) : (
+          <Placeholder label={current.label} Icon={current.icon} />
+        )}
       </div>
     </div>
   );
 }
 
-function GeneralSettings() {
-  const [prefs, setPrefs] = useState({
-    registration: true,
-    emailVerify: true,
-    guest: true,
-    maintenance: false,
-  });
+function GeneralSettings({
+  form,
+  setForm,
+}: {
+  form: PlatformSettings;
+  setForm: React.Dispatch<React.SetStateAction<PlatformSettings>>;
+}) {
+  function set<K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
 
   return (
     <div className="mt-6 space-y-6">
@@ -137,23 +167,23 @@ function GeneralSettings() {
         <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_240px]">
           <div className="space-y-5">
             <Field label="Platform Name" required>
-              <input defaultValue="IMETS Academy" className={inputCls} />
+              <input value={form.platformName} onChange={(e) => set("platformName", e.target.value)} className={inputCls} />
             </Field>
             <Field label="Tagline">
-              <input defaultValue="Learn. Lead. Advance." className={inputCls} />
+              <input value={form.tagline} onChange={(e) => set("tagline", e.target.value)} className={inputCls} />
             </Field>
           </div>
           <div className="space-y-5">
             <Field label="Support Email" required>
               <div className="relative flex items-center">
                 <Mail className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
-                <input type="email" defaultValue="support@imets.academy" className={cn(inputCls, "ps-9")} />
+                <input type="email" value={form.supportEmail} onChange={(e) => set("supportEmail", e.target.value)} className={cn(inputCls, "ps-9")} />
               </div>
             </Field>
             <Field label="Contact Phone">
               <div className="relative flex items-center">
                 <Phone className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
-                <input type="tel" defaultValue="+20 100 123 4567" className={cn(inputCls, "ps-9")} />
+                <input type="tel" value={form.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} className={cn(inputCls, "ps-9")} />
               </div>
             </Field>
           </div>
@@ -183,10 +213,10 @@ function GeneralSettings() {
             Platform Preferences
           </h3>
           <ul className="mt-4 space-y-4">
-            <PrefRow icon={Globe} title="Enable User Registration" hint="Allow new users to create accounts." checked={prefs.registration} onChange={(v) => setPrefs((p) => ({ ...p, registration: v }))} />
-            <PrefRow icon={Mail} title="Require Email Verification" hint="Users must verify their email before login." checked={prefs.emailVerify} onChange={(v) => setPrefs((p) => ({ ...p, emailVerify: v }))} />
-            <PrefRow icon={Users} title="Enable Guest Browsing" hint="Allow visitors to view courses without login." checked={prefs.guest} onChange={(v) => setPrefs((p) => ({ ...p, guest: v }))} />
-            <PrefRow icon={Lock} title="Maintenance Mode" hint="Put the platform in maintenance mode." checked={prefs.maintenance} onChange={(v) => setPrefs((p) => ({ ...p, maintenance: v }))} />
+            <PrefRow icon={Globe} title="Enable User Registration" hint="Allow new users to create accounts." checked={form.registration} onChange={(v) => set("registration", v)} />
+            <PrefRow icon={Mail} title="Require Email Verification" hint="Users must verify their email before login." checked={form.emailVerify} onChange={(v) => set("emailVerify", v)} />
+            <PrefRow icon={Users} title="Enable Guest Browsing" hint="Allow visitors to view courses without login." checked={form.guest} onChange={(v) => set("guest", v)} />
+            <PrefRow icon={Lock} title="Maintenance Mode" hint="Put the platform in maintenance mode." checked={form.maintenance} onChange={(v) => set("maintenance", v)} />
           </ul>
         </section>
 
@@ -196,10 +226,10 @@ function GeneralSettings() {
             Default Settings
           </h3>
           <div className="mt-4 space-y-4">
-            <SelectRow icon={Globe} label="Default Language" defaultValue="English" options={["English", "العربية", "Français"]} />
-            <SelectRow icon={Layers} label="Default Currency" defaultValue="USD ( $ )" options={["USD ( $ )", "EGP ( £ )", "EUR ( € )", "SAR ( ﷼ )"]} />
-            <SelectRow icon={Clock} label="Default Time Zone" defaultValue="(GMT+02:00) Cairo" options={["(GMT+02:00) Cairo", "(GMT+03:00) Riyadh", "(GMT+04:00) Dubai"]} />
-            <SelectRow icon={Calendar} label="Date Format" defaultValue="Oct 17, 2026" options={["Oct 17, 2026", "17 Oct 2026", "17/10/2026", "2026-10-17"]} />
+            <SelectRow icon={Globe} label="Default Language" value={form.defaultLanguage} onChange={(v) => set("defaultLanguage", v)} options={["English", "العربية", "Français"]} />
+            <SelectRow icon={Layers} label="Default Currency" value={form.defaultCurrency} onChange={(v) => set("defaultCurrency", v)} options={["USD ( $ )", "EGP ( £ )", "EUR ( € )", "SAR ( ﷼ )"]} />
+            <SelectRow icon={Clock} label="Default Time Zone" value={form.defaultTimeZone} onChange={(v) => set("defaultTimeZone", v)} options={["(GMT+02:00) Cairo", "(GMT+03:00) Riyadh", "(GMT+04:00) Dubai"]} />
+            <SelectRow icon={Calendar} label="Date Format" value={form.dateFormat} onChange={(v) => set("dateFormat", v)} options={["Oct 17, 2026", "17 Oct 2026", "17/10/2026", "2026-10-17"]} />
           </div>
         </section>
       </div>
@@ -246,14 +276,14 @@ function PrefRow({ icon: Icon, title, hint, checked, onChange }: { icon: LucideI
   );
 }
 
-function SelectRow({ icon: Icon, label, defaultValue, options }: { icon: LucideIcon; label: string; defaultValue: string; options: string[] }) {
+function SelectRow({ icon: Icon, label, value, onChange, options }: { icon: LucideIcon; label: string; value: string; onChange: (v: string) => void; options: string[] }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-body-sm font-medium text-ink">{label}</span>
       <label className="relative inline-flex min-w-[180px] items-center">
         <Icon className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
         <span className="sr-only">{label}</span>
-        <select defaultValue={defaultValue} className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-border-input bg-surface ps-9 pe-9 text-body-sm font-medium text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50">
+        <select value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-border-input bg-surface ps-9 pe-9 text-body-sm font-medium text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50">
           {options.map((o) => (<option key={o} value={o}>{o}</option>))}
         </select>
         <ChevronDown className="pointer-events-none absolute end-3 size-4 text-ink-subtle" aria-hidden="true" />

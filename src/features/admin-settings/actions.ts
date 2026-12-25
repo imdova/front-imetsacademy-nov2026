@@ -1,0 +1,45 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { updatePlatformSettings, type PlatformSettings } from "@/features/admin-settings/data";
+import { routes } from "@/config/routes";
+import { logger } from "@/lib/logger";
+
+export type SettingsActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+const settingsPatchSchema = z.object({
+  platformName: z.string().trim().min(1, "Platform name is required.").max(80),
+  tagline: z.string().trim().max(120),
+  supportEmail: z.string().trim().email("Enter a valid support email."),
+  contactPhone: z.string().trim().max(40),
+  registration: z.boolean(),
+  emailVerify: z.boolean(),
+  guest: z.boolean(),
+  maintenance: z.boolean(),
+  defaultLanguage: z.string().trim().min(1),
+  defaultCurrency: z.string().trim().min(1),
+  defaultTimeZone: z.string().trim().min(1),
+  dateFormat: z.string().trim().min(1),
+});
+
+/** Persist the general platform settings. */
+export async function updatePlatformSettingsAction(
+  input: PlatformSettings,
+): Promise<SettingsActionResult> {
+  const parsed = settingsPatchSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid settings." };
+  }
+  try {
+    await updatePlatformSettings(parsed.data);
+    revalidatePath(routes.admin.settings);
+    logger.info("Platform settings updated");
+    return { ok: true };
+  } catch (error) {
+    logger.error("Update platform settings failed", error);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+}

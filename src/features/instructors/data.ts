@@ -1,7 +1,10 @@
 import "server-only";
 import { delay } from "@/lib/delay";
+import { serverEnv } from "@/lib/env.server";
+import * as instructorsApi from "@/lib/api/instructors";
+import type { ApiInstructor } from "@/lib/api/instructors";
 
-/* Admin → Instructors mock data (UI preview; replaced by the backend). */
+/* Admin → Instructors data. Mock by default; real backend when DATA_SOURCE=api. */
 
 export type InstructorStatus = "active" | "pending" | "inactive";
 export type ExpertiseTint = "violet" | "blue" | "teal" | "warm" | "rose";
@@ -35,6 +38,47 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]!.toUpperCase())
     .join("");
+}
+
+const TINTS: ExpertiseTint[] = ["violet", "blue", "teal", "warm", "rose"];
+
+/** Deterministic tint from the expertise label, so a given expertise is stable. */
+function tintFor(expertise: string): ExpertiseTint {
+  let hash = 0;
+  for (let i = 0; i < expertise.length; i += 1) {
+    hash = (hash * 31 + expertise.charCodeAt(i)) >>> 0;
+  }
+  return TINTS[hash % TINTS.length]!;
+}
+
+function computeStats(items: AdminInstructor[]): InstructorStats {
+  return {
+    total: items.length,
+    active: items.filter((i) => i.status === "active").length,
+    totalCourses: items.reduce((n, i) => n + i.courses, 0),
+    avgRating: items.length
+      ? Math.round((items.reduce((n, i) => n + i.rating, 0) / items.length) * 10) / 10
+      : 0,
+  };
+}
+
+/** Map a backend instructor (user) record into the admin view shape. */
+function toAdminInstructor(api: ApiInstructor): AdminInstructor {
+  const expertise = api.expertise?.trim() || "General";
+  return {
+    id: api.id,
+    name: api.name,
+    email: api.email,
+    initials: api.initials?.trim() || initials(api.name),
+    expertise,
+    expertiseTint: tintFor(expertise),
+    courses: api.coursesCount ?? 0,
+    enrollments: api.enrollmentsCount ?? 0,
+    rating: api.rating ?? 0,
+    revenue: api.revenue ?? 0,
+    status: api.status ?? "active",
+    joined: api.createdAt ?? "",
+  };
 }
 
 type Seed = [name: string, expertise: string, tint: ExpertiseTint, courses: number, enroll: number, rating: number, revenue: number, status: InstructorStatus, joined: string];
@@ -103,7 +147,7 @@ function syncStats() {
     : 0;
 }
 
-export async function getInstructors(): Promise<{
+async function getInstructorsMock(): Promise<{
   items: AdminInstructor[];
   stats: InstructorStats;
 }> {
@@ -112,7 +156,7 @@ export async function getInstructors(): Promise<{
 }
 
 /** Set an instructor's review status (approve → active, reject → inactive). */
-export async function setInstructorStatus(
+async function setInstructorStatusMock(
   id: string,
   status: InstructorStatus,
 ): Promise<AdminInstructor> {
@@ -122,4 +166,26 @@ export async function setInstructorStatus(
   found.status = status;
   syncStats();
   return structuredClone(found);
+}
+
+export async function getInstructors(): Promise<{
+  items: AdminInstructor[];
+  stats: InstructorStats;
+}> {
+  if (serverEnv.DATA_SOURCE === "api") {
+    const items = (await instructorsApi.listInstructors()).map(toAdminInstructor);
+    return { items, stats: computeStats(items) };
+  }
+  return getInstructorsMock();
+}
+
+/** Set an instructor's review status (approve → active, reject → inactive). */
+export async function setInstructorStatus(
+  id: string,
+  status: InstructorStatus,
+): Promise<AdminInstructor> {
+  if (serverEnv.DATA_SOURCE === "api") {
+    return toAdminInstructor(await instructorsApi.setInstructorStatus(id, status));
+  }
+  return setInstructorStatusMock(id, status);
 }

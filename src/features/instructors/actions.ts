@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { setInstructorStatus, type InstructorStatus } from "@/features/instructors/data";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
@@ -21,6 +21,7 @@ export async function setInstructorStatusAction(
     await setInstructorStatus(id, status);
     revalidatePath(routes.admin.instructors);
     revalidatePath(routes.admin.dashboard);
+    updateTag("instructors");
     logger.info("Instructor status changed", { id, status });
     return { ok: true };
   } catch (error) {

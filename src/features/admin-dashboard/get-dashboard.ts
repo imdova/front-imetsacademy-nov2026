@@ -41,6 +41,7 @@ export type DashboardData = {
   learnersActive: number;
   coursesTotal: number;
   coursesPublished: number;
+  coursesScheduled: number;
   coursesDraft: number;
   coursesArchived: number;
   categoriesTotal: number;
@@ -108,6 +109,7 @@ export async function getDashboard(): Promise<DashboardData> {
     learnersActive: learners.items.filter((l) => l.status === "active").length,
     coursesTotal: courses.total,
     coursesPublished: byStatus("published"),
+    coursesScheduled: byStatus("scheduled"),
     coursesDraft: byStatus("draft"),
     coursesArchived: byStatus("archived"),
     categoriesTotal: categories.length,

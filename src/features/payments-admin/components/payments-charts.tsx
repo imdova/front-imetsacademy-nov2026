@@ -11,8 +11,14 @@ export function RevenueTrendChart({ points }: { points: RevenuePoint[] }) {
   const padB = 28;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
-  const maxY = 60000;
   const n = points.length;
+
+  // Dynamic Y-axis: round the peak up to a "nice" number so the series fills the plot.
+  const rawMax = Math.max(1, ...points.map((p) => p.value));
+  const pow = Math.pow(10, Math.floor(Math.log10(rawMax)));
+  const niceUnit = rawMax / pow <= 1 ? 1 : rawMax / pow <= 2 ? 2 : rawMax / pow <= 5 ? 5 : 10;
+  const maxY = niceUnit * pow;
+  const fmt = (v: number) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : `${v}`);
 
   const x = (i: number) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
   const y = (v: number) => padT + (1 - v / maxY) * plotH;
@@ -21,7 +27,7 @@ export function RevenueTrendChart({ points }: { points: RevenuePoint[] }) {
   const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i)},${y(p.value)}`).join(" ");
   const area = `${line} L${x(n - 1)},${bottom} L${x(0)},${bottom} Z`;
   const last = points[n - 1]!;
-  const gridY = [0, 10000, 20000, 30000, 40000, 50000, 60000];
+  const gridY = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxY * f));
 
   return (
     <div className="rounded-xl border border-border bg-surface p-5">
@@ -30,7 +36,7 @@ export function RevenueTrendChart({ points }: { points: RevenuePoint[] }) {
         <span className="relative inline-flex items-center" title="Period filter is coming soon">
           <select
             aria-label="Period (coming soon)"
-            defaultValue="6m"
+            defaultValue="30d"
             disabled
             className="h-9 cursor-not-allowed appearance-none rounded-lg border border-border-input bg-surface ps-3 pe-8 text-caption font-medium text-ink opacity-40 outline-none focus-visible:border-primary"
           >
@@ -42,7 +48,7 @@ export function RevenueTrendChart({ points }: { points: RevenuePoint[] }) {
         </span>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-52 w-full" role="img" aria-label="Revenue trend over the last six months">
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-52 w-full" role="img" aria-label="Collected revenue by day">
         <defs>
           <linearGradient id="revArea" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.25" />
@@ -53,7 +59,7 @@ export function RevenueTrendChart({ points }: { points: RevenuePoint[] }) {
           <g key={g}>
             <line x1={padL} y1={y(g)} x2={W - padR} y2={y(g)} stroke="var(--color-border)" strokeWidth="1" strokeDasharray="3 4" />
             <text x={padL - 8} y={y(g) + 4} textAnchor="end" className="fill-ink-subtle" style={{ fontSize: 10 }}>
-              {g === 0 ? "0" : `${g / 1000}K`}
+              {g === 0 ? "0" : fmt(g)}
             </text>
           </g>
         ))}

@@ -135,10 +135,10 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
               <>
                 {/* Stat cards */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <MiniStat icon={<Users className="size-5" />} tone="primary" value={formatCount(course.enrolled)} label="Total Enrollments" trend="+12%" />
-                  <MiniStat icon={<CirclePlay className="size-5" />} tone="teal" value={`${avgProgress}%`} label="Avg. Progress" trend="+5%" />
-                  <MiniStat icon={<GraduationCap className="size-5" />} tone="violet" value={formatCount(certificates)} label="Certificates Issued" trend="+18%" />
-                  <MiniStat icon={<Database className="size-5" />} tone="warm" value={formatPrice(revenue)} label="Total Revenue" trend="+27%" />
+                  <MiniStat icon={<Users className="size-5" />} tone="primary" value={formatCount(course.enrolled)} label="Total Enrollments" />
+                  <MiniStat icon={<CirclePlay className="size-5" />} tone="teal" value={`${avgProgress}%`} label="Avg. Progress (est.)" />
+                  <MiniStat icon={<GraduationCap className="size-5" />} tone="violet" value={formatCount(certificates)} label="Certificates (est.)" />
+                  <MiniStat icon={<Database className="size-5" />} tone="warm" value={formatPrice(revenue)} label="Catalog Value" />
                 </div>
 
                 {/* Overview + Description */}
@@ -352,7 +352,7 @@ function MiniStat({
   icon: React.ReactNode;
   value: React.ReactNode;
   label: string;
-  trend: string;
+  trend?: string;
   tone: "primary" | "teal" | "violet" | "warm";
 }) {
   const tones = {
@@ -365,10 +365,12 @@ function MiniStat({
     <div className="rounded-xl border border-border bg-surface p-4">
       <div className="flex items-center justify-between">
         <span className={cn("flex size-10 items-center justify-center rounded-lg", tones[tone])}>{icon}</span>
-        <span className="inline-flex items-center gap-0.5 rounded-pill bg-success-50 px-1.5 py-0.5 text-caption font-bold text-success">
-          <TrendingUp className="size-3" aria-hidden="true" />
-          {trend}
-        </span>
+        {trend && (
+          <span className="inline-flex items-center gap-0.5 rounded-pill bg-success-50 px-1.5 py-0.5 text-caption font-bold text-success">
+            <TrendingUp className="size-3" aria-hidden="true" />
+            {trend}
+          </span>
+        )}
       </div>
       <p className="mt-3 text-stat font-extrabold text-ink">{value}</p>
       <p className="text-caption text-ink-muted">{label}</p>

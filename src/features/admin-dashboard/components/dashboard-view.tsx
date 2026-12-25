@@ -82,7 +82,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             <div>
               <h2 className="text-h4 text-ink">Revenue trend</h2>
               <p className="text-caption text-ink-subtle">
-                Collected revenue per month · {formatPrice(data.revenue)} total
+                Collected revenue by day · {formatPrice(data.revenue)} total
               </p>
             </div>
             <Link
@@ -102,6 +102,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           </p>
           <div className="mt-4 space-y-3">
             <StatusBar label="Published" value={data.coursesPublished} total={data.coursesTotal} tone="bg-success" />
+            <StatusBar label="Scheduled" value={data.coursesScheduled} total={data.coursesTotal} tone="bg-primary" />
             <StatusBar label="Draft" value={data.coursesDraft} total={data.coursesTotal} tone="bg-accent" />
             <StatusBar label="Archived" value={data.coursesArchived} total={data.coursesTotal} tone="bg-ink-subtle" />
           </div>

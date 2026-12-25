@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   CalendarDays,
   CreditCard,
   Filter,
@@ -11,19 +10,15 @@ import {
   Megaphone,
   Users,
   UsersRound,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { routes } from "@/config/routes";
+import { formatPrice } from "@/lib/format";
 import { Avatar } from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
-import {
-  CRM_KPIS,
-  LEADS,
-  PAYMENTS_SUMMARY,
-  REVENUE_TREND,
-  type LeadSource,
-  type LeadStatus,
-} from "@/features/crm/data";
+import { LEADS, type LeadSource, type LeadStatus } from "@/features/crm/data";
+import type { CrmPayments } from "@/features/crm/get-crm-summary";
 import { ScoreBadge, SOURCE_LABEL, SourceCell, StatusPill } from "@/features/crm/components/shared";
 
 const SUBTABS = [
@@ -75,7 +70,7 @@ const PIPELINE_COLUMNS = (
   };
 });
 
-export function CrmOverview() {
+export function CrmOverview({ payments }: { payments: CrmPayments }) {
   return (
     <div className="space-y-6 p-4 md:p-6 lg:p-8">
       {/* Header */}
@@ -96,9 +91,9 @@ export function CrmOverview() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Kpi icon={Users} tone="primary" value={TOTAL_LEADS.toLocaleString()} label="Total Leads" />
         <Kpi icon={UsersRound} tone="violet" value={QUALIFIED_LEADS.toLocaleString()} label="Qualified Leads" />
-        <Kpi icon={GraduationCap} tone="teal" value={ENROLLED_LEADS.toLocaleString()} label="Enrollments" />
-        <Kpi icon={CreditCard} tone="success" value={CRM_KPIS.totalRevenue} label="Total Revenue" />
-        <Kpi icon={CalendarDays} tone="rose" value={CRM_KPIS.activeInstallments} label="Active Installments" sub={`${CRM_KPIS.outstanding} Outstanding`} />
+        <Kpi icon={GraduationCap} tone="teal" value={ENROLLED_LEADS.toLocaleString()} label="Enrolled" />
+        <Kpi icon={CreditCard} tone="success" value={formatPrice(payments.collected)} label="Collected Revenue" />
+        <Kpi icon={Wallet} tone="rose" value={formatPrice(payments.outstanding)} label="Outstanding" />
       </div>
 
       {/* Sub-tabs */}
@@ -178,20 +173,18 @@ export function CrmOverview() {
 
         {/* Right column */}
         <div className="space-y-6">
-          <RevenueChart />
-
           <section className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between">
               <h3 className="inline-flex items-center gap-2 text-h4 text-ink"><CreditCard className="size-5 text-primary" aria-hidden="true" />Payments &amp; Installments</h3>
               <Link href={routes.admin.crm.payments} className="text-caption font-semibold text-primary hover:underline">View Details</Link>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <MiniMoney value={PAYMENTS_SUMMARY.total} label="Total Revenue" tone="primary" />
-              <MiniMoney value={PAYMENTS_SUMMARY.paid} label="Paid Amount" tone="teal" />
-              <MiniMoney value={PAYMENTS_SUMMARY.outstanding} label="Outstanding" tone="warm" />
+              <MiniMoney value={formatPrice(payments.billed)} label="Billed" tone="primary" />
+              <MiniMoney value={formatPrice(payments.collected)} label="Collected" tone="teal" />
+              <MiniMoney value={formatPrice(payments.outstanding)} label="Outstanding" tone="warm" />
             </div>
-            <div className="mt-4 flex items-center justify-between text-caption"><span className="font-semibold text-success">Paid {PAYMENTS_SUMMARY.paidPct}%</span><span className="font-semibold text-danger">Outstanding {PAYMENTS_SUMMARY.outstandingPct}%</span></div>
-            <div className="mt-1 flex h-2.5 overflow-hidden rounded-pill bg-rose-50"><div className="h-full rounded-s-pill bg-success" style={{ width: `${PAYMENTS_SUMMARY.paidPct}%` }} /></div>
+            <div className="mt-4 flex items-center justify-between text-caption"><span className="font-semibold text-success">Collected {payments.paidPct}%</span><span className="font-semibold text-danger">Outstanding {payments.outstandingPct}%</span></div>
+            <div className="mt-1 flex h-2.5 overflow-hidden rounded-pill bg-rose-50"><div className="h-full rounded-s-pill bg-success" style={{ width: `${payments.paidPct}%` }} /></div>
           </section>
 
           <section className="rounded-xl border border-border bg-surface p-5">
@@ -232,42 +225,4 @@ function Kpi({ icon: Icon, tone, value, label, trend, sub }: { icon: LucideIcon;
 function MiniMoney({ value, label, tone }: { value: string; label: string; tone: "primary" | "teal" | "warm" }) {
   const tones = { primary: "text-primary", teal: "text-teal", warm: "text-orange" };
   return (<div className="rounded-lg bg-surface-alt p-2.5"><p className={cn("font-extrabold", tones[tone])}>{value}</p><p className="text-[11px] text-ink-subtle">{label}</p></div>);
-}
-
-function RevenueChart() {
-  const W = 380, H = 220, padL = 40, padR = 36, padT = 16, padB = 28;
-  const plotW = W - padL - padR, plotH = H - padT - padB;
-  const n = REVENUE_TREND.length;
-  const maxRev = 50000, maxEnr = 500;
-  const x = (i: number) => padL + (i / (n - 1)) * plotW;
-  const barW = plotW / n * 0.5;
-  const yRev = (v: number) => padT + (1 - v / maxRev) * plotH;
-  const yEnr = (v: number) => padT + (1 - v / maxEnr) * plotH;
-  const line = REVENUE_TREND.map((p, i) => `${i === 0 ? "M" : "L"}${x(i)},${yEnr(p.enrollments)}`).join(" ");
-
-  return (
-    <section className="rounded-xl border border-border bg-surface p-5">
-      <div className="flex items-center justify-between">
-        <h3 className="inline-flex items-center gap-2 text-h4 text-ink"><BarChart3 className="size-5 text-primary" aria-hidden="true" />Revenue &amp; Enrollments</h3>
-      </div>
-      <div className="mt-3 flex items-center gap-4 text-caption text-ink-muted">
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-primary" />Revenue</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-full bg-violet" />Enrollments</span>
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-52 w-full" role="img" aria-label="Revenue and enrollments trend">
-        {[0, 10000, 20000, 30000, 40000, 50000].map((g) => (
-          <g key={g}>
-            <line x1={padL} y1={yRev(g)} x2={W - padR} y2={yRev(g)} stroke="var(--color-border)" strokeWidth="1" strokeDasharray="3 4" />
-            <text x={padL - 6} y={yRev(g) + 3} textAnchor="end" className="fill-ink-subtle" style={{ fontSize: 9 }}>{g === 0 ? "$0" : `$${g / 1000}K`}</text>
-          </g>
-        ))}
-        {REVENUE_TREND.map((p, i) => (
-          <rect key={p.label} x={x(i) - barW / 2} y={yRev(p.revenue)} width={barW} height={padT + plotH - yRev(p.revenue)} rx="3" className="fill-primary" />
-        ))}
-        <path d={line} fill="none" stroke="var(--color-violet)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        {REVENUE_TREND.map((p, i) => (<circle key={p.label} cx={x(i)} cy={yEnr(p.enrollments)} r="3.5" fill="var(--color-surface)" stroke="var(--color-violet)" strokeWidth="2.5" />))}
-        {REVENUE_TREND.map((p, i) => (<text key={p.label} x={x(i)} y={H - 8} textAnchor="middle" className="fill-ink-subtle" style={{ fontSize: 9 }}>{p.label}</text>))}
-      </svg>
-    </section>
-  );
 }

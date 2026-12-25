@@ -62,57 +62,7 @@ export const LEADS: Lead[] = SEED.map(([name, role, phone, email, course, source
   location: "Cairo, Egypt",
 }));
 
-export const CRM_KPIS = {
-  totalLeads: "2,842",
-  totalLeadsTrend: "+18%",
-  qualifiedLeads: "1,126",
-  qualifiedTrend: "+22%",
-  enrollments: "486",
-  enrollmentsTrend: "+27%",
-  totalRevenue: "$78,420",
-  revenueTrend: "+32%",
-  activeInstallments: "212",
-  outstanding: "$24,360",
-};
-
-export const LEAD_KPIS = {
-  total: "2,842",
-  totalTrend: "+18%",
-  new: "1,040",
-  newTrend: "+24%",
-  contacted: "628",
-  contactedTrend: "+17%",
-  qualified: "312",
-  qualifiedTrend: "+22%",
-  enrolled: "486",
-  enrolledTrend: "+27%",
-  conversion: "17.1%",
-  conversionTrend: "+4.3 pp",
-};
-
-export type PipelineColumn = { key: string; title: string; count: number; tint: string; extra: number; leads: { name: string; course: string; meta: string; won?: boolean }[] };
-export const PIPELINE: PipelineColumn[] = [
-  { key: "new", title: "New Leads", count: 1040, tint: "bg-surface-alt", extra: 1038, leads: [{ name: "Sara Ahmed", course: "Strategic Management", meta: "2h ago" }, { name: "Mohamed Ali", course: "Business Analytics", meta: "3h ago" }] },
-  { key: "contacted", title: "Contacted", count: 628, tint: "bg-primary-50", extra: 626, leads: [{ name: "Nourhan Adel", course: "Leadership Dip.", meta: "1d ago" }, { name: "Ahmed Farid", course: "Strategic Management", meta: "1d ago" }] },
-  { key: "qualified", title: "Qualified", count: 312, tint: "bg-orange-50", extra: 310, leads: [{ name: "Hany Mostafa", course: "Operations Mgmt.", meta: "2d ago" }, { name: "Rania Salem", course: "Business Analytics", meta: "2d ago" }] },
-  { key: "proposal", title: "Proposal / Follow-up", count: 196, tint: "bg-violet-50", extra: 194, leads: [{ name: "Khaled Omar", course: "Operations Mgmt.", meta: "3d ago" }, { name: "Mona Hussein", course: "Strategic Management", meta: "3d ago" }] },
-  { key: "won", title: "Won (Enrolled)", count: 486, tint: "bg-success-50", extra: 484, leads: [{ name: "Amr Hassan", course: "Strategic Management", meta: "", won: true }, { name: "Yasmine Ali", course: "Leadership Dip.", meta: "", won: true }] },
-];
-
-export const REVENUE_TREND = [
-  { label: "May", revenue: 12000, enrollments: 150 },
-  { label: "Jun", revenue: 16000, enrollments: 210 },
-  { label: "Jul", revenue: 19000, enrollments: 235 },
-  { label: "Aug", revenue: 25000, enrollments: 320 },
-  { label: "Sep", revenue: 33000, enrollments: 385 },
-  { label: "Oct", revenue: 42000, enrollments: 460 },
-];
-
-export const MARKETING = [
-  { label: "Meta", leads: "3,850", trend: "+24%" },
-  { label: "Google", leads: "1,420", trend: "+18%" },
-  { label: "WhatsApp", leads: "618", trend: "+32%" },
-  { label: "Email", leads: "296", trend: "+15%" },
-];
-
-export const PAYMENTS_SUMMARY = { total: "$78,420", paid: "$54,060", outstanding: "$24,360", paidPct: 69, outstandingPct: 31 };
+// Aggregate CRM KPIs, pipeline counts, revenue trend and payment summaries were
+// previously hardcoded here. They are now DERIVED from the real LEADS array (in
+// crm-overview) and from the real payments transactions (getCrmPayments), so the
+// CRM figures reconcile with the Leads table, Payments page, and Reports.

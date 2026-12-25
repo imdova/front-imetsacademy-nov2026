@@ -77,21 +77,42 @@ const stats: PaymentStats = {
   transactionsTrend: "+12%",
 };
 
-const revenueTrend: RevenuePoint[] = [
-  { label: "May", value: 12000 },
-  { label: "Jun", value: 20400 },
-  { label: "Jul", value: 24300 },
-  { label: "Aug", value: 31200 },
-  { label: "Sep", value: 42100 },
-  { label: "Oct", value: 52840 },
-];
+// Collected-revenue trend, grouped by day from the real successful transactions.
+// (All seed transactions fall in one month, so this is a daily — not monthly — series.)
+function deriveRevenueTrend(txns: AdminTransaction[]): RevenuePoint[] {
+  const byDay = new Map<string, number>();
+  for (const t of txns) {
+    if (t.status !== "successful") continue;
+    const day = t.date.slice(0, 10);
+    byDay.set(day, (byDay.get(day) ?? 0) + t.amount);
+  }
+  return [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, value]) => ({
+      label: new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      value,
+    }));
+}
 
-const paymentMethods: MethodShare[] = [
-  { label: "Credit / Debit Card", pct: 62 },
-  { label: "PayPal", pct: 18 },
-  { label: "Bank Transfer", pct: 12 },
-  { label: "Other", pct: 8 },
-];
+// Payment-method split as a share of collected revenue (successful transactions).
+function deriveMethodShares(txns: AdminTransaction[]): MethodShare[] {
+  const labels: Record<AdminTransaction["method"], string> = {
+    credit: "Credit / Debit Card",
+    paypal: "PayPal",
+    bank: "Bank Transfer",
+  };
+  const successful = txns.filter((t) => t.status === "successful");
+  const total = successful.reduce((n, t) => n + t.amount, 0);
+  return (Object.keys(labels) as AdminTransaction["method"][])
+    .map((method) => {
+      const amount = successful.filter((t) => t.method === method).reduce((n, t) => n + t.amount, 0);
+      return { label: labels[method], pct: total > 0 ? Math.round((amount / total) * 100) : 0 };
+    })
+    .filter((s) => s.pct > 0);
+}
+
+const revenueTrend: RevenuePoint[] = deriveRevenueTrend(transactions);
+const paymentMethods: MethodShare[] = deriveMethodShares(transactions);
 
 export async function getAdminPayments(): Promise<{
   transactions: AdminTransaction[];

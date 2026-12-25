@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   ChevronDown,
   ChevronLeft,
@@ -11,12 +12,10 @@ import {
   CircleCheck,
   CircleX,
   Clock,
-  Eye,
   LayoutGrid,
   Layers,
   List,
-  MoreVertical,
-  Pencil,
+  RotateCcw,
   Search,
   Star,
   Users,
@@ -25,6 +24,7 @@ import { Avatar } from "@/components/shared/avatar";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { formatCount, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { setInstructorStatusAction } from "@/features/instructors/actions";
 import type {
   AdminInstructor,
   ExpertiseTint,
@@ -311,7 +311,7 @@ export function InstructorsTable({ instructors }: { instructors: AdminInstructor
                     <td className="px-4 py-3 font-bold text-ink">{formatPrice(ins.revenue)}</td>
                     <td className="px-4 py-3"><StatusPill status={ins.status} /></td>
                     <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatJoined(ins.joined)}</td>
-                    <td className="px-4 py-3"><RowActions /></td>
+                    <td className="px-4 py-3"><RowActions ins={ins} /></td>
                   </tr>
                 );
               })}
@@ -362,15 +362,67 @@ function PagerBtn({ label, disabled, onClick, children }: { label: string; disab
   );
 }
 
-const iconActionDisabled = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted opacity-40 cursor-not-allowed";
+function RowActions({ ins }: { ins: AdminInstructor }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
-function RowActions() {
+  function change(status: InstructorStatus) {
+    startTransition(async () => {
+      const res = await setInstructorStatusAction(ins.id, status);
+      if (res.ok) router.refresh();
+    });
+  }
+
+  if (ins.status === "pending") {
+    return (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => change("active")}
+          className="inline-flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1.5 text-caption font-semibold text-on-dark transition-colors hover:bg-success/90 disabled:opacity-50"
+        >
+          <CircleCheck className="size-3.5" aria-hidden="true" />
+          Approve
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => change("inactive")}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border-input px-2.5 py-1.5 text-caption font-semibold text-ink-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-50"
+        >
+          <CircleX className="size-3.5" aria-hidden="true" />
+          Reject
+        </button>
+      </div>
+    );
+  }
+
+  if (ins.status === "inactive") {
+    return (
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => change("active")}
+        className="inline-flex items-center gap-1.5 rounded-md border border-border-input px-2.5 py-1.5 text-caption font-semibold text-ink-muted transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+      >
+        <RotateCcw className="size-3.5" aria-hidden="true" />
+        Reactivate
+      </button>
+    );
+  }
+
+  // active
   return (
-    <div className="flex items-center gap-0.5">
-      <button type="button" disabled aria-label="View instructor is coming soon" title="View instructor is coming soon" className={iconActionDisabled}><Eye className="size-4" aria-hidden="true" /></button>
-      <button type="button" disabled aria-label="Edit instructor is coming soon" title="Edit instructor is coming soon" className={iconActionDisabled}><Pencil className="size-4" aria-hidden="true" /></button>
-      <button type="button" disabled aria-label="More actions are coming soon" title="More actions are coming soon" className={iconActionDisabled}><MoreVertical className="size-4" aria-hidden="true" /></button>
-    </div>
+    <button
+      type="button"
+      disabled={pending}
+      onClick={() => change("inactive")}
+      className="inline-flex items-center gap-1.5 rounded-md border border-border-input px-2.5 py-1.5 text-caption font-semibold text-ink-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-50"
+    >
+      <CircleX className="size-3.5" aria-hidden="true" />
+      Deactivate
+    </button>
   );
 }
 
@@ -415,6 +467,9 @@ function InstructorGrid({ rows, selected, onToggle }: { rows: AdminInstructor[];
             <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
               <StatusPill status={ins.status} />
               <span className="font-bold text-ink">{formatPrice(ins.revenue)}</span>
+            </div>
+            <div className="mt-3 flex justify-end">
+              <RowActions ins={ins} />
             </div>
           </div>
         );

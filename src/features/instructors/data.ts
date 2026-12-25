@@ -94,10 +94,32 @@ const stats: InstructorStats = {
     Math.round((instructors.reduce((n, i) => n + i.rating, 0) / instructors.length) * 10) / 10,
 };
 
+function syncStats() {
+  stats.total = instructors.length;
+  stats.active = instructors.filter((i) => i.status === "active").length;
+  stats.totalCourses = instructors.reduce((n, i) => n + i.courses, 0);
+  stats.avgRating = instructors.length
+    ? Math.round((instructors.reduce((n, i) => n + i.rating, 0) / instructors.length) * 10) / 10
+    : 0;
+}
+
 export async function getInstructors(): Promise<{
   items: AdminInstructor[];
   stats: InstructorStats;
 }> {
   await delay();
   return structuredClone({ items: instructors, stats });
+}
+
+/** Set an instructor's review status (approve → active, reject → inactive). */
+export async function setInstructorStatus(
+  id: string,
+  status: InstructorStatus,
+): Promise<AdminInstructor> {
+  await delay();
+  const found = instructors.find((i) => i.id === id);
+  if (!found) throw new Error(`Instructor not found: ${id}`);
+  found.status = status;
+  syncStats();
+  return structuredClone(found);
 }

@@ -7,7 +7,8 @@ import {
   type PaymentMethodKind,
   type TxnStatus,
 } from "@/features/payments-admin/data";
-import { LEADS, STATUS_LABEL, type LeadStatus } from "@/features/crm/data";
+import { STATUS_LABEL, type LeadStatus } from "@/features/crm/data";
+import { getLeads } from "@/features/crm/dal";
 
 /**
  * Aggregates the admin reports from the same seeded/live sources the detail
@@ -97,12 +98,13 @@ const STAGE_ORDER: LeadStatus[] = [
 ];
 
 export async function getReports(): Promise<ReportsData> {
-  const [courses, categories, learners, instructors, payments] = await Promise.all([
+  const [courses, categories, learners, instructors, payments, LEADS] = await Promise.all([
     getAdminCourses({ pageSize: 96 }),
     getCategories(),
     getLearners(),
     getInstructors(),
     getAdminPayments(),
+    getLeads(),
   ]);
 
   const txns = payments.transactions;

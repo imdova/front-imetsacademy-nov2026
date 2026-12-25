@@ -26,7 +26,7 @@ import { routes } from "@/config/routes";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { LEADS, STATUS_LABEL, type Lead, type LeadStatus } from "@/features/crm/data";
+import { STATUS_LABEL, type Lead, type LeadStatus } from "@/features/crm/data";
 import { ScoreBadge, SourceCell, SOURCE_LABEL, StatusPill } from "@/features/crm/components/shared";
 
 const TABS: { key: "all" | LeadStatus; label: string; icon: LucideIcon }[] = [
@@ -39,30 +39,30 @@ const TABS: { key: "all" | LeadStatus; label: string; icon: LucideIcon }[] = [
   { key: "archived", label: "Archived", icon: Archive },
 ];
 
-// Truthful counts derived from the real LEADS array.
-const tabCount = (key: "all" | LeadStatus) =>
-  key === "all" ? LEADS.length : LEADS.filter((l) => l.status === key).length;
-const LEAD_COUNTS = {
-  total: LEADS.length,
-  new: tabCount("new"),
-  contacted: tabCount("contacted"),
-  qualified: tabCount("qualified"),
-  enrolled: tabCount("enrolled"),
-};
-const CONVERSION_PCT = LEAD_COUNTS.total
-  ? Math.round((LEAD_COUNTS.enrolled / LEAD_COUNTS.total) * 1000) / 10
-  : 0;
-
-export function LeadsManagement() {
+export function LeadsManagement({ leads }: { leads: Lead[] }) {
   const [tab, setTab] = useState<"all" | LeadStatus>("all");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState(LEADS[0]!.id);
+  const [selectedId, setSelectedId] = useState(leads[0]?.id ?? "");
+
+  // Truthful counts derived from the leads list.
+  const tabCount = (key: "all" | LeadStatus) =>
+    key === "all" ? leads.length : leads.filter((l) => l.status === key).length;
+  const LEAD_COUNTS = {
+    total: leads.length,
+    new: tabCount("new"),
+    contacted: tabCount("contacted"),
+    qualified: tabCount("qualified"),
+    enrolled: tabCount("enrolled"),
+  };
+  const CONVERSION_PCT = LEAD_COUNTS.total
+    ? Math.round((LEAD_COUNTS.enrolled / LEAD_COUNTS.total) * 1000) / 10
+    : 0;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return LEADS.filter((l) => (tab === "all" || l.status === tab) && (!q || `${l.name} ${l.email} ${l.phone}`.toLowerCase().includes(q)));
-  }, [tab, search]);
-  const selected = LEADS.find((l) => l.id === selectedId) ?? LEADS[0]!;
+    return leads.filter((l) => (tab === "all" || l.status === tab) && (!q || `${l.name} ${l.email} ${l.phone}`.toLowerCase().includes(q)));
+  }, [leads, tab, search]);
+  const selected = leads.find((l) => l.id === selectedId) ?? leads[0];
 
   return (
     <div className="space-y-6 p-4 md:p-6 lg:p-8">
@@ -159,7 +159,7 @@ export function LeadsManagement() {
         </div>
 
         {/* Rail: selected lead */}
-        <LeadRail lead={selected} />
+        {selected ? <LeadRail lead={selected} /> : null}
       </div>
     </div>
   );

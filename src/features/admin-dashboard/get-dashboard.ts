@@ -3,7 +3,8 @@ import { getAdminCourses, getCategories } from "@/lib/dal/courses";
 import { getLearners } from "@/features/learners/data";
 import { getInstructors } from "@/features/instructors/data";
 import { getAdminPayments } from "@/features/payments-admin/data";
-import { LEADS, STATUS_LABEL, type LeadStatus } from "@/features/crm/data";
+import { STATUS_LABEL, type LeadStatus } from "@/features/crm/data";
+import { getLeads } from "@/features/crm/dal";
 
 /**
  * Aggregates the admin dashboard from the same sources the detail pages use, so
@@ -55,12 +56,13 @@ export type DashboardData = {
 };
 
 export async function getDashboard(): Promise<DashboardData> {
-  const [courses, categories, learners, instructors, payments] = await Promise.all([
+  const [courses, categories, learners, instructors, payments, LEADS] = await Promise.all([
     getAdminCourses({ pageSize: 48 }),
     getCategories(),
     getLearners(),
     getInstructors(),
     getAdminPayments(),
+    getLeads(),
   ]);
 
   const txns = payments.transactions;

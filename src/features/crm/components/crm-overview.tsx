@@ -17,7 +17,7 @@ import { routes } from "@/config/routes";
 import { formatPrice } from "@/lib/format";
 import { Avatar } from "@/components/shared/avatar";
 import { cn } from "@/lib/utils";
-import { LEADS, type LeadSource, type LeadStatus } from "@/features/crm/data";
+import type { Lead, LeadSource, LeadStatus } from "@/features/crm/data";
 import type { CrmPayments } from "@/features/crm/get-crm-summary";
 import { ScoreBadge, SOURCE_LABEL, SourceCell, StatusPill } from "@/features/crm/components/shared";
 
@@ -32,45 +32,56 @@ const SUBTABS = [
   { label: "Reports", href: routes.admin.reports },
 ];
 
-// Derived from the real LEADS array so the KPI tiles and the marketing-source
-// breakdown reconcile with the Recent Leads table (the only real data source).
-const TOTAL_LEADS = LEADS.length;
-const QUALIFIED_LEADS = LEADS.filter((l) => l.status === "qualified").length;
-const ENROLLED_LEADS = LEADS.filter((l) => l.status === "enrolled").length;
-const MARKETING_BREAKDOWN: { label: string; leads: number }[] = (() => {
+// Everything is derived from the leads list so the KPI tiles, the marketing-
+// source breakdown and the pipeline columns reconcile with the Recent Leads
+// table (the single source of truth).
+function deriveFrom(leads: Lead[]) {
   const counts = new Map<LeadSource, number>();
-  for (const l of LEADS) counts.set(l.source, (counts.get(l.source) ?? 0) + 1);
-  return [...counts.entries()]
+  for (const l of leads) counts.set(l.source, (counts.get(l.source) ?? 0) + 1);
+  const marketingBreakdown = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([source, leads]) => ({ label: SOURCE_LABEL[source], leads }));
-})();
+    .map(([source, n]) => ({ label: SOURCE_LABEL[source], leads: n }));
 
-// Pipeline stages derived from the real LEADS array so the column counts
-// reconcile with the Total Leads KPI and the Recent Leads table.
-const PIPELINE_COLUMNS = (
-  [
-    { key: "new", title: "New Leads", status: "new", tint: "bg-surface-alt" },
-    { key: "contacted", title: "Contacted", status: "contacted", tint: "bg-primary-50" },
-    { key: "qualified", title: "Qualified", status: "qualified", tint: "bg-orange-50" },
-    { key: "followup", title: "Proposal / Follow-up", status: "followup", tint: "bg-violet-50" },
-    { key: "enrolled", title: "Won (Enrolled)", status: "enrolled", tint: "bg-success-50" },
-  ] satisfies { key: string; title: string; status: LeadStatus; tint: string }[]
-).map((s) => {
-  const leads = LEADS.filter((l) => l.status === s.status);
+  const pipelineColumns = (
+    [
+      { key: "new", title: "New Leads", status: "new", tint: "bg-surface-alt" },
+      { key: "contacted", title: "Contacted", status: "contacted", tint: "bg-primary-50" },
+      { key: "qualified", title: "Qualified", status: "qualified", tint: "bg-orange-50" },
+      { key: "followup", title: "Proposal / Follow-up", status: "followup", tint: "bg-violet-50" },
+      { key: "enrolled", title: "Won (Enrolled)", status: "enrolled", tint: "bg-success-50" },
+    ] satisfies { key: string; title: string; status: LeadStatus; tint: string }[]
+  ).map((s) => {
+    const inStage = leads.filter((l) => l.status === s.status);
+    return {
+      ...s,
+      count: inStage.length,
+      shown: inStage.slice(0, 2).map((l) => ({
+        name: l.name,
+        course: l.interestedIn,
+        meta: l.updated,
+        won: s.status === "enrolled",
+      })),
+      extra: Math.max(0, inStage.length - 2),
+    };
+  });
+
   return {
-    ...s,
-    count: leads.length,
-    shown: leads.slice(0, 2).map((l) => ({
-      name: l.name,
-      course: l.interestedIn,
-      meta: l.updated,
-      won: s.status === "enrolled",
-    })),
-    extra: Math.max(0, leads.length - 2),
+    totalLeads: leads.length,
+    qualifiedLeads: leads.filter((l) => l.status === "qualified").length,
+    enrolledLeads: leads.filter((l) => l.status === "enrolled").length,
+    marketingBreakdown,
+    pipelineColumns,
   };
-});
+}
 
-export function CrmOverview({ payments }: { payments: CrmPayments }) {
+export function CrmOverview({ payments, leads }: { payments: CrmPayments; leads: Lead[] }) {
+  const {
+    totalLeads: TOTAL_LEADS,
+    qualifiedLeads: QUALIFIED_LEADS,
+    enrolledLeads: ENROLLED_LEADS,
+    marketingBreakdown: MARKETING_BREAKDOWN,
+    pipelineColumns: PIPELINE_COLUMNS,
+  } = deriveFrom(leads);
   return (
     <div className="space-y-6 p-4 md:p-6 lg:p-8">
       {/* Header */}
@@ -155,7 +166,7 @@ export function CrmOverview({ payments }: { payments: CrmPayments }) {
                   <th className="px-3 py-2 text-start font-semibold">Owner</th>
                 </tr></thead>
                 <tbody>
-                  {LEADS.slice(0, 5).map((l) => (
+                  {leads.slice(0, 5).map((l) => (
                     <tr key={l.id} className="border-b border-border last:border-0">
                       <td className="px-3 py-2.5"><div className="flex items-center gap-2"><Avatar initials={l.initials} size="sm" /><div className="min-w-0"><p className="truncate font-bold text-ink">{l.name}</p><p className="text-caption text-ink-subtle">{l.phone}</p></div></div></td>
                       <td className="px-3 py-2.5"><SourceCell source={l.source} /></td>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
   ChevronDown,
   GripVertical,
@@ -10,6 +10,7 @@ import {
   ArrowUp,
   ArrowDown,
   HelpCircle,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { saveCurriculumAction } from "@/features/courses/admin-actions";
+import { saveCurriculumAction, presignMaterialAction } from "@/features/courses/admin-actions";
 import type {
   CmsModule,
   CmsLesson,
@@ -72,6 +73,83 @@ function move<T>(arr: T[], from: number, to: number): T[] {
   const [item] = next.splice(from, 1);
   next.splice(to, 0, item as T);
   return next;
+}
+
+type UploadedMaterial = {
+  publicUrl: string;
+  kind: "video" | "pdf" | "ppt" | "xls";
+  name: string;
+  size: string;
+};
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i += 1;
+  }
+  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
+}
+
+/** Presign + PUT the file straight to S3; returns the public URL and metadata. */
+async function uploadMaterial(file: File): Promise<UploadedMaterial> {
+  const res = await presignMaterialAction(file.name, file.type);
+  if (!res.ok) throw new Error(res.error);
+  const put = await fetch(res.presign.uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type },
+  });
+  if (!put.ok) throw new Error("Upload to storage failed");
+  return { publicUrl: res.presign.publicUrl, kind: res.presign.kind, name: file.name, size: formatBytes(file.size) };
+}
+
+/** A button that opens the file picker and uploads the chosen file to S3. */
+function MaterialUpload({
+  accept,
+  label,
+  onUploaded,
+}: {
+  accept: string;
+  label: string;
+  onUploaded: (m: UploadedMaterial) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const { error } = useToast();
+
+  async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    try {
+      onUploaded(await uploadMaterial(file));
+    } catch (err) {
+      error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={onChange} />
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
+      >
+        <Upload className="size-4" aria-hidden="true" />
+        {busy ? "Uploading…" : label}
+      </Button>
+    </>
+  );
 }
 
 export function CurriculumEditor({
@@ -286,11 +364,18 @@ export function CurriculumEditor({
                     </div>
                     <div className="mt-3">
                       <Field label="Video URL">
-                        <Input
-                          value={l.videoUrl}
-                          placeholder="https://…"
-                          onChange={(e) => setLesson(mi, li, { videoUrl: e.target.value })}
-                        />
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={l.videoUrl}
+                            placeholder="https://…"
+                            onChange={(e) => setLesson(mi, li, { videoUrl: e.target.value })}
+                          />
+                          <MaterialUpload
+                            accept="video/mp4,video/webm"
+                            label="Upload"
+                            onUploaded={(m) => setLesson(mi, li, { videoUrl: m.publicUrl })}
+                          />
+                        </div>
                       </Field>
                     </div>
                     <div className="mt-3">
@@ -311,22 +396,40 @@ export function CurriculumEditor({
                     </div>
                     {/* Resources */}
                     <div className="mt-3 space-y-2">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-caption font-semibold text-ink-muted">Resources</span>
-                        <button
-                          type="button"
-                          className="text-caption font-semibold text-primary hover:underline"
-                          onClick={() =>
-                            setLesson(mi, li, {
-                              resources: [
-                                ...l.resources,
-                                { type: "pdf", name: "New resource.pdf", size: "" },
-                              ],
-                            })
-                          }
-                        >
-                          + Add resource
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <MaterialUpload
+                            accept=".pdf,.ppt,.pptx,.xls,.xlsx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            label="Upload file"
+                            onUploaded={(m) =>
+                              setLesson(mi, li, {
+                                resources: [
+                                  ...l.resources,
+                                  {
+                                    type: m.kind === "video" ? "pdf" : m.kind,
+                                    name: m.name,
+                                    size: m.size,
+                                  },
+                                ],
+                              })
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="text-caption font-semibold text-primary hover:underline"
+                            onClick={() =>
+                              setLesson(mi, li, {
+                                resources: [
+                                  ...l.resources,
+                                  { type: "pdf", name: "New resource.pdf", size: "" },
+                                ],
+                              })
+                            }
+                          >
+                            + Add manually
+                          </button>
+                        </div>
                       </div>
                       {l.resources.map((r, ri) => (
                         <div key={ri} className="flex items-center gap-2">

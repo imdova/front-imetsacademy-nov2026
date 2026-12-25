@@ -9,6 +9,8 @@ import {
   updateCourseSettings,
 } from "@/lib/dal/courses";
 import { saveCourseCurriculum } from "@/lib/dal/curriculum";
+import { presignMaterial, type PresignResult } from "@/lib/api/uploads";
+import { serverEnv } from "@/lib/env.server";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
 import { createCourseFormSchema, type CreateCourseForm } from "@/features/courses/wizard-schema";
@@ -22,6 +24,24 @@ export type DuplicateCourseResult = { ok: true; slug: string } | { ok: false; er
 export type SaveCurriculumResult =
   | { ok: true; curriculum: Curriculum }
   | { ok: false; error: string };
+export type PresignResponse = { ok: true; presign: PresignResult } | { ok: false; error: string };
+
+/** Get a presigned S3 URL so the browser can upload a lesson video/document. */
+export async function presignMaterialAction(
+  filename: string,
+  contentType: string,
+): Promise<PresignResponse> {
+  if (serverEnv.DATA_SOURCE !== "api") {
+    return { ok: false, error: "File uploads require the live API (set DATA_SOURCE=api)." };
+  }
+  try {
+    const presign = await presignMaterial(filename, contentType);
+    return { ok: true, presign };
+  } catch (err) {
+    logger.error("presignMaterialAction failed", err);
+    return { ok: false, error: "Could not start the upload. Please try again." };
+  }
+}
 
 /** Create a course from the admin wizard (re-validates, persists, revalidates). */
 export async function createCourseAction(values: CreateCourseForm): Promise<CreateCourseResult> {

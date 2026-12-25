@@ -324,14 +324,14 @@ function PagerBtn({ label, disabled, onClick, children }: { label: string; disab
   );
 }
 
-const iconAction = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const iconActionDisabled = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted opacity-40 cursor-not-allowed";
 
 function RowActions() {
   return (
     <div className="flex items-center gap-0.5">
-      <button type="button" aria-label="View student" className={iconAction}><Eye className="size-4" aria-hidden="true" /></button>
-      <button type="button" aria-label="Edit student" className={iconAction}><Pencil className="size-4" aria-hidden="true" /></button>
-      <button type="button" aria-label="More actions" className={iconAction}><MoreVertical className="size-4" aria-hidden="true" /></button>
+      <button type="button" disabled aria-label="View student is coming soon" title="View student is coming soon" className={iconActionDisabled}><Eye className="size-4" aria-hidden="true" /></button>
+      <button type="button" disabled aria-label="Edit student is coming soon" title="Edit student is coming soon" className={iconActionDisabled}><Pencil className="size-4" aria-hidden="true" /></button>
+      <button type="button" disabled aria-label="More actions are coming soon" title="More actions are coming soon" className={iconActionDisabled}><MoreVertical className="size-4" aria-hidden="true" /></button>
     </div>
   );
 }

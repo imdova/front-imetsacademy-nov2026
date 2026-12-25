@@ -26,9 +26,6 @@ export type InstructorStats = {
   active: number;
   totalCourses: number;
   avgRating: number;
-  totalTrend: string;
-  activeTrend: string;
-  coursesTrend: string;
 };
 
 function initials(name: string): string {
@@ -95,9 +92,6 @@ const stats: InstructorStats = {
   totalCourses: instructors.reduce((n, i) => n + i.courses, 0),
   avgRating:
     Math.round((instructors.reduce((n, i) => n + i.rating, 0) / instructors.length) * 10) / 10,
-  totalTrend: "+20%",
-  activeTrend: "+12%",
-  coursesTrend: "+18%",
 };
 
 export async function getInstructors(): Promise<{

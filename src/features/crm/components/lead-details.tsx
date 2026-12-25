@@ -67,8 +67,8 @@ export function LeadDetails({ lead }: { lead: Lead }) {
         </nav>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm"><Link href={routes.admin.crm.leads}><ArrowLeft className="size-4" aria-hidden="true" />Back to Leads</Link></Button>
-          <Button variant="outline" size="sm"><ChevronLeft className="size-4" aria-hidden="true" />Previous</Button>
-          <Button variant="outline" size="sm">Next<ChevronRight className="size-4" aria-hidden="true" /></Button>
+          <Button variant="outline" size="sm" disabled title="Previous lead is coming soon" aria-label="Previous lead (coming soon)"><ChevronLeft className="size-4" aria-hidden="true" />Previous</Button>
+          <Button variant="outline" size="sm" disabled title="Next lead is coming soon" aria-label="Next lead (coming soon)">Next<ChevronRight className="size-4" aria-hidden="true" /></Button>
         </div>
       </div>
 
@@ -109,7 +109,7 @@ export function LeadDetails({ lead }: { lead: Lead }) {
             <div className="mt-3 flex flex-wrap gap-2">
               {["Strategy", "Priority"].map((t) => (<span key={t} className="inline-flex items-center gap-1 rounded-pill bg-primary-50 px-2.5 py-1 text-caption font-semibold text-primary">{t} <span className="text-primary/60">×</span></span>))}
               <span className="inline-flex items-center gap-1 rounded-pill bg-rose-50 px-2.5 py-1 text-caption font-semibold text-danger">Hot Lead <span className="text-danger/60">×</span></span>
-              <button type="button" className="inline-flex items-center gap-1 rounded-pill border border-border-input px-2.5 py-1 text-caption font-semibold text-ink-muted hover:border-primary hover:text-primary"><Plus className="size-3.5" aria-hidden="true" />Add Tag</button>
+              <button type="button" disabled title="Adding a tag is coming soon" aria-label="Add tag (coming soon)" className="inline-flex cursor-not-allowed items-center gap-1 rounded-pill border border-border-input px-2.5 py-1 text-caption font-semibold text-ink-muted opacity-40"><Plus className="size-3.5" aria-hidden="true" />Add Tag</button>
             </div>
           </section>
 
@@ -117,16 +117,16 @@ export function LeadDetails({ lead }: { lead: Lead }) {
             <h3 className="inline-flex items-center gap-2 text-h4 text-ink"><CalendarClock className="size-5 text-primary" aria-hidden="true" />Next Action</h3>
             <div className="mt-3 flex items-center justify-between gap-2">
               <div><p className="text-body-sm text-ink-muted">Follow up and send course offer</p><p className="text-caption font-semibold text-danger">Due: Today, 04:00 PM</p></div>
-              <Button size="sm" variant="outline">Set Reminder</Button>
+              <Button size="sm" variant="outline" disabled title="Setting a reminder is coming soon" aria-label="Set reminder (coming soon)">Set Reminder</Button>
             </div>
           </section>
 
           <section className="rounded-xl border border-border bg-surface p-5">
             <h3 className="inline-flex items-center gap-2 text-h4 text-ink"><Target className="size-5 text-primary" aria-hidden="true" />Quick Actions</h3>
             <div className="mt-3 grid grid-cols-5 gap-2 text-center">
-              {[["Call", Phone], ["WhatsApp", MessageCircle], ["Email", Mail], ["Schedule", CalendarClock], ["Create Deal", Target]].map(([label, Icon]) => { const I = Icon as LucideIcon; return (<button key={label as string} type="button" className="flex flex-col items-center gap-1 rounded-lg border border-border-input py-2 text-[10px] font-semibold text-ink-muted hover:border-primary hover:text-primary"><I className="size-4" aria-hidden="true" />{label as string}</button>); })}
+              {[["Call", Phone], ["WhatsApp", MessageCircle], ["Email", Mail], ["Schedule", CalendarClock], ["Create Deal", Target]].map(([label, Icon]) => { const I = Icon as LucideIcon; return (<button key={label as string} type="button" disabled title={`${label as string} is coming soon`} aria-label={`${label as string} (coming soon)`} className="flex cursor-not-allowed flex-col items-center gap-1 rounded-lg border border-border-input py-2 text-[10px] font-semibold text-ink-muted opacity-40"><I className="size-4" aria-hidden="true" />{label as string}</button>); })}
             </div>
-            <Button block className="mt-3"><GraduationCap className="size-4" aria-hidden="true" />Convert to Enrollment</Button>
+            <Button block disabled title="Convert to enrollment is coming soon" aria-label="Convert to enrollment (coming soon)" className="mt-3"><GraduationCap className="size-4" aria-hidden="true" />Convert to Enrollment</Button>
           </section>
         </div>
 
@@ -159,14 +159,14 @@ export function LeadDetails({ lead }: { lead: Lead }) {
 
           {tab === "activities" ? (
             <section className="rounded-xl border border-border bg-surface p-5">
-              <div className="flex items-center justify-between"><h3 className="inline-flex items-center gap-2 text-h4 text-ink"><ListChecks className="size-5 text-primary" aria-hidden="true" />Activity Timeline</h3><select className="h-9 rounded-md border border-border-input bg-surface px-2 text-caption text-ink"><option>All Activities</option></select></div>
+              <div className="flex items-center justify-between"><h3 className="inline-flex items-center gap-2 text-h4 text-ink"><ListChecks className="size-5 text-primary" aria-hidden="true" />Activity Timeline</h3><select disabled title="Filtering activities is coming soon" aria-label="Filter activities (coming soon)" className="h-9 cursor-not-allowed rounded-md border border-border-input bg-surface px-2 text-caption text-ink opacity-40"><option>All Activities</option></select></div>
               <ul className="mt-4 space-y-4">
                 <Activity icon={MessageCircle} tint="bg-success-50 text-success" time="Today, Oct 30, 2026 – 02:15 PM" title="WhatsApp Message (Outbound)" body="Sent course offer and installment plan details." owner="Ahmed Saleh" />
                 <Activity icon={Phone} tint="bg-primary-50 text-primary" time="Today, Oct 30, 2026 – 11:30 AM" title="Phone Call" body="Discussed course details, duration, and payment options." owner="Ahmed Saleh" audio />
                 <Activity icon={Mail} tint="bg-violet-50 text-violet" time="Oct 29, 2026 – 04:20 PM" title="Email Sent" body="Sent course brochure, curriculum, and early-bird discount." owner="Ahmed Saleh" file="Strategic_Management.pdf (2.4 MB)" />
                 <Activity icon={UserPlus} tint="bg-surface-alt text-ink-muted" time="Oct 28, 2026 – 11:20 AM" title="Lead Created" body="New lead from Meta Ads (Campaign #STRAT-01)." owner="System" last />
               </ul>
-              <div className="mt-4 flex justify-center"><Button variant="outline"><Plus className="size-4" aria-hidden="true" />Add Activity</Button></div>
+              <div className="mt-4 flex justify-center"><Button variant="outline" disabled title="Adding an activity is coming soon" aria-label="Add activity (coming soon)"><Plus className="size-4" aria-hidden="true" />Add Activity</Button></div>
             </section>
           ) : (
             <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-6 py-16 text-center"><span className="flex size-12 items-center justify-center rounded-xl bg-primary-50 text-primary">{(() => { const Icon = TABS.find((t) => t.key === tab)!.icon; return <Icon className="size-6" aria-hidden="true" />; })()}</span><p className="text-h4 text-ink">{TABS.find((t) => t.key === tab)!.label}</p><p className="max-w-sm text-body-sm text-ink-subtle">This tab isn’t available yet. It’s planned for an upcoming release.</p></div>
@@ -184,7 +184,7 @@ export function LeadDetails({ lead }: { lead: Lead }) {
               <div className="flex items-center justify-between gap-3"><dt className="text-ink-subtle">Probability</dt><dd className="flex items-center gap-2"><span className="h-1.5 w-20 overflow-hidden rounded-pill bg-surface-alt"><span className="block h-full rounded-pill bg-success" style={{ width: "80%" }} /></span><b className="text-ink">80%</b></dd></div>
               <Row label="Expected Close" value="Nov 5, 2026" />
             </dl>
-            <Button variant="outline-primary" block className="mt-4">View Deal Details<ExternalLink className="size-4" aria-hidden="true" /></Button>
+            <Button variant="outline-primary" block disabled title="Deal details are coming soon" aria-label="View deal details (coming soon)" className="mt-4">View Deal Details<ExternalLink className="size-4" aria-hidden="true" /></Button>
           </section>
 
           <section className="rounded-xl border border-border bg-surface p-5">
@@ -195,11 +195,11 @@ export function LeadDetails({ lead }: { lead: Lead }) {
               <div className="flex items-center justify-between gap-3"><dt className="text-ink-subtle">Outstanding</dt><dd className="font-bold text-danger">$1,390</dd></div>
               <Row label="Plan" value="3 Installments" />
             </dl>
-            <Button variant="outline-primary" block className="mt-4"><CreditCard className="size-4" aria-hidden="true" />Create Payment Plan</Button>
+            <Button variant="outline-primary" block disabled title="Creating a payment plan is coming soon" aria-label="Create payment plan (coming soon)" className="mt-4"><CreditCard className="size-4" aria-hidden="true" />Create Payment Plan</Button>
           </section>
 
           <section className="rounded-xl border border-border bg-surface p-5">
-            <div className="flex items-center justify-between"><h3 className="inline-flex items-center gap-2 text-h4 text-ink"><FileText className="size-5 text-primary" aria-hidden="true" />Notes</h3><button type="button" className="inline-flex items-center gap-1 text-caption font-semibold text-primary"><Plus className="size-3.5" aria-hidden="true" />Add Note</button></div>
+            <div className="flex items-center justify-between"><h3 className="inline-flex items-center gap-2 text-h4 text-ink"><FileText className="size-5 text-primary" aria-hidden="true" />Notes</h3><button type="button" disabled title="Adding a note is coming soon" aria-label="Add note (coming soon)" className="inline-flex cursor-not-allowed items-center gap-1 text-caption font-semibold text-primary opacity-40"><Plus className="size-3.5" aria-hidden="true" />Add Note</button></div>
             <div className="mt-3 rounded-lg bg-accent-50 p-3">
               <p className="text-body-sm text-ink">Very interested, asked for installment option. Plan to enroll next week after payroll.</p>
               <p className="mt-2 inline-flex items-center gap-2 text-caption text-ink-subtle"><Avatar initials="AS" size="sm" /> Ahmed Saleh · Oct 30, 2026 – 02:10 PM</p>
@@ -226,7 +226,7 @@ function Activity({ icon: Icon, tint, time, title, body, owner, audio, file, las
         <p className="text-body-sm text-ink-muted">{body}</p>
         {audio && (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-surface-alt p-2">
-            <button type="button" aria-label="Play" className="flex size-7 items-center justify-center rounded-full bg-primary text-on-dark"><Play className="size-3.5 translate-x-px fill-current" aria-hidden="true" /></button>
+            <button type="button" disabled aria-label="Play recording (coming soon)" title="Playing the recording is coming soon" className="flex size-7 cursor-not-allowed items-center justify-center rounded-full bg-primary text-on-dark opacity-40"><Play className="size-3.5 translate-x-px fill-current" aria-hidden="true" /></button>
             <span className="flex-1 text-[11px] text-ink-subtle">▮▮▯▮▮▯▮▮▮▯▮▯▮▮</span>
             <span className="text-caption tabular-nums text-ink-muted">03:24</span>
             <Download className="size-4 text-ink-subtle" aria-hidden="true" />

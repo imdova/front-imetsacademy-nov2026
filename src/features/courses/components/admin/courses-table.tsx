@@ -345,7 +345,7 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
             {selected.size} selected
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" disabled title="Archive is coming soon" aria-label="Archive (coming soon)" className="cursor-not-allowed opacity-40">
               <Archive className="size-4" aria-hidden="true" />
               Archive
             </Button>
@@ -574,6 +574,8 @@ function PagerBtn({
 
 const iconAction =
   "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const iconActionDisabled =
+  "inline-flex size-8 items-center justify-center rounded-md text-ink-muted cursor-not-allowed opacity-40";
 
 function RowActions({ slug }: { slug: string }) {
   return (
@@ -581,10 +583,10 @@ function RowActions({ slug }: { slug: string }) {
       <Link href={routes.admin.courseDetail(slug)} aria-label="Edit course" className={iconAction}>
         <Pencil className="size-4" aria-hidden="true" />
       </Link>
-      <button type="button" aria-label="Duplicate course" className={iconAction}>
+      <button type="button" disabled title="Duplicate course is coming soon" aria-label="Duplicate course (coming soon)" className={iconActionDisabled}>
         <Copy className="size-4" aria-hidden="true" />
       </button>
-      <button type="button" aria-label="More actions" className={iconAction}>
+      <button type="button" disabled title="More actions are coming soon" aria-label="More actions (coming soon)" className={iconActionDisabled}>
         <MoreVertical className="size-4" aria-hidden="true" />
       </button>
     </div>

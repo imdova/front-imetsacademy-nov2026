@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -20,12 +19,12 @@ import { cn } from "@/lib/utils";
 import {
   CRM_KPIS,
   LEADS,
-  MARKETING,
   PAYMENTS_SUMMARY,
-  PIPELINE,
   REVENUE_TREND,
+  type LeadSource,
+  type LeadStatus,
 } from "@/features/crm/data";
-import { ScoreBadge, SourceCell, StatusPill } from "@/features/crm/components/shared";
+import { ScoreBadge, SOURCE_LABEL, SourceCell, StatusPill } from "@/features/crm/components/shared";
 
 const SUBTABS = [
   { label: "Overview", href: routes.admin.crm.overview },
@@ -37,6 +36,44 @@ const SUBTABS = [
   { label: "Marketing", href: routes.admin.crm.overview },
   { label: "Reports", href: routes.admin.reports },
 ];
+
+// Derived from the real LEADS array so the KPI tiles and the marketing-source
+// breakdown reconcile with the Recent Leads table (the only real data source).
+const TOTAL_LEADS = LEADS.length;
+const QUALIFIED_LEADS = LEADS.filter((l) => l.status === "qualified").length;
+const ENROLLED_LEADS = LEADS.filter((l) => l.status === "enrolled").length;
+const MARKETING_BREAKDOWN: { label: string; leads: number }[] = (() => {
+  const counts = new Map<LeadSource, number>();
+  for (const l of LEADS) counts.set(l.source, (counts.get(l.source) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([source, leads]) => ({ label: SOURCE_LABEL[source], leads }));
+})();
+
+// Pipeline stages derived from the real LEADS array so the column counts
+// reconcile with the Total Leads KPI and the Recent Leads table.
+const PIPELINE_COLUMNS = (
+  [
+    { key: "new", title: "New Leads", status: "new", tint: "bg-surface-alt" },
+    { key: "contacted", title: "Contacted", status: "contacted", tint: "bg-primary-50" },
+    { key: "qualified", title: "Qualified", status: "qualified", tint: "bg-orange-50" },
+    { key: "followup", title: "Proposal / Follow-up", status: "followup", tint: "bg-violet-50" },
+    { key: "enrolled", title: "Won (Enrolled)", status: "enrolled", tint: "bg-success-50" },
+  ] satisfies { key: string; title: string; status: LeadStatus; tint: string }[]
+).map((s) => {
+  const leads = LEADS.filter((l) => l.status === s.status);
+  return {
+    ...s,
+    count: leads.length,
+    shown: leads.slice(0, 2).map((l) => ({
+      name: l.name,
+      course: l.interestedIn,
+      meta: l.updated,
+      won: s.status === "enrolled",
+    })),
+    extra: Math.max(0, leads.length - 2),
+  };
+});
 
 export function CrmOverview() {
   return (
@@ -50,17 +87,17 @@ export function CrmOverview() {
             <p className="mt-1 text-body text-ink-muted">Manage leads, pipeline, payments, installments, and course enrollments in one place.</p>
           </div>
         </div>
-        <button type="button" className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-border-input bg-surface px-3 py-2.5 text-body-sm font-medium text-ink hover:border-primary">
+        <button type="button" disabled title="Date range filtering is coming soon" aria-label="Date range: last 30 days (coming soon)" className="inline-flex shrink-0 cursor-not-allowed items-center gap-2 rounded-lg border border-border-input bg-surface px-3 py-2.5 text-body-sm font-medium text-ink opacity-40">
           <CalendarDays className="size-4 text-ink-subtle" aria-hidden="true" />Last 30 Days <span className="text-ink-subtle">Oct 1 – Oct 30, 2026</span>
         </button>
       </div>
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Kpi icon={Users} tone="primary" value={CRM_KPIS.totalLeads} label="Total Leads" trend={CRM_KPIS.totalLeadsTrend} />
-        <Kpi icon={UsersRound} tone="violet" value={CRM_KPIS.qualifiedLeads} label="Qualified Leads" trend={CRM_KPIS.qualifiedTrend} />
-        <Kpi icon={GraduationCap} tone="teal" value={CRM_KPIS.enrollments} label="Enrollments" trend={CRM_KPIS.enrollmentsTrend} />
-        <Kpi icon={CreditCard} tone="success" value={CRM_KPIS.totalRevenue} label="Total Revenue" trend={CRM_KPIS.revenueTrend} />
+        <Kpi icon={Users} tone="primary" value={TOTAL_LEADS.toLocaleString()} label="Total Leads" />
+        <Kpi icon={UsersRound} tone="violet" value={QUALIFIED_LEADS.toLocaleString()} label="Qualified Leads" />
+        <Kpi icon={GraduationCap} tone="teal" value={ENROLLED_LEADS.toLocaleString()} label="Enrollments" />
+        <Kpi icon={CreditCard} tone="success" value={CRM_KPIS.totalRevenue} label="Total Revenue" />
         <Kpi icon={CalendarDays} tone="rose" value={CRM_KPIS.activeInstallments} label="Active Installments" sub={`${CRM_KPIS.outstanding} Outstanding`} />
       </div>
 
@@ -77,25 +114,29 @@ export function CrmOverview() {
           {/* Pipeline */}
           <section className="rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="inline-flex items-center gap-2 text-h4 text-ink"><Filter className="size-5 text-primary" aria-hidden="true" />Sales Pipeline <span className="rounded-pill bg-success-50 px-2.5 py-1 text-caption font-bold text-success">Conversion Rate: 17.1%</span></h2>
+              <h2 className="inline-flex items-center gap-2 text-h4 text-ink"><Filter className="size-5 text-primary" aria-hidden="true" />Sales Pipeline</h2>
               <Link href={routes.admin.crm.pipeline} className="inline-flex items-center gap-1 text-body-sm font-semibold text-primary hover:underline">View Pipeline<ArrowRight className="size-4" aria-hidden="true" /></Link>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-              {PIPELINE.map((col) => (
+              {PIPELINE_COLUMNS.map((col) => (
                 <div key={col.key} className="rounded-lg border border-border">
                   <div className={cn("rounded-t-lg px-3 py-2", col.tint)}>
                     <p className="text-caption font-bold text-ink">{col.title}</p>
                     <p className="text-h4 font-extrabold text-ink">{col.count.toLocaleString()}</p>
                   </div>
                   <div className="space-y-2 p-2">
-                    {col.leads.map((l) => (
+                    {col.shown.map((l) => (
                       <div key={l.name} className="rounded-md bg-surface-alt p-2">
                         <p className="truncate text-caption font-bold text-ink">{l.name}</p>
                         <p className="truncate text-[11px] text-ink-subtle">{l.course}</p>
                         <p className="mt-0.5 text-[11px] text-ink-subtle">{l.won ? "✓ Enrolled" : l.meta}</p>
                       </div>
                     ))}
-                    <p className="pt-1 text-center text-[11px] font-semibold text-primary">+ {col.extra.toLocaleString()} more</p>
+                    {col.shown.length === 0 ? (
+                      <p className="py-2 text-center text-[11px] text-ink-subtle">No leads</p>
+                    ) : col.extra > 0 ? (
+                      <p className="pt-1 text-center text-[11px] font-semibold text-primary">+ {col.extra.toLocaleString()} more</p>
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -156,14 +197,13 @@ export function CrmOverview() {
           <section className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between">
               <h3 className="inline-flex items-center gap-2 text-h4 text-ink"><Megaphone className="size-5 text-primary" aria-hidden="true" />Marketing Performance</h3>
-              <span className="text-caption font-semibold text-primary">View Campaigns</span>
+              <button type="button" disabled title="Campaigns are coming soon" aria-label="View campaigns (coming soon)" className="cursor-not-allowed text-caption font-semibold text-primary opacity-40">View Campaigns</button>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {MARKETING.map((m) => (
+              {MARKETING_BREAKDOWN.map((m) => (
                 <div key={m.label} className="text-center">
-                  <p className="text-h3 font-extrabold text-ink">{m.leads}</p>
+                  <p className="text-h3 font-extrabold text-ink">{m.leads.toLocaleString()}</p>
                   <p className="text-caption text-ink-subtle">{m.label} Leads</p>
-                  <p className="mt-0.5 text-caption font-bold text-success">↑ {m.trend}</p>
                 </div>
               ))}
             </div>
@@ -195,7 +235,6 @@ function MiniMoney({ value, label, tone }: { value: string; label: string; tone:
 }
 
 function RevenueChart() {
-  const [mode, setMode] = useState<"revenue" | "enrollments">("revenue");
   const W = 380, H = 220, padL = 40, padR = 36, padT = 16, padB = 28;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const n = REVENUE_TREND.length;
@@ -210,11 +249,6 @@ function RevenueChart() {
     <section className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center justify-between">
         <h3 className="inline-flex items-center gap-2 text-h4 text-ink"><BarChart3 className="size-5 text-primary" aria-hidden="true" />Revenue &amp; Enrollments</h3>
-        <div className="flex gap-1 rounded-lg bg-surface-alt p-0.5">
-          {(["revenue", "enrollments"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => setMode(m)} className={cn("rounded-md px-3 py-1 text-caption font-semibold capitalize", mode === m ? "bg-primary text-on-dark" : "text-ink-muted")}>{m}</button>
-          ))}
-        </div>
       </div>
       <div className="mt-3 flex items-center gap-4 text-caption text-ink-muted">
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-primary" />Revenue</span>

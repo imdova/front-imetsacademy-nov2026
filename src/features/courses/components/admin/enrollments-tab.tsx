@@ -89,12 +89,12 @@ function StatusPill({ status }: { status: EnrollStatus }) {
   );
 }
 
-function Select({ icon: Icon, label, value, onChange, children }: { icon: typeof Calendar; label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+function Select({ icon: Icon, label, value, onChange, children, disabled }: { icon: typeof Calendar; label: string; value: string; onChange: (v: string) => void; children: React.ReactNode; disabled?: boolean }) {
   return (
-    <label className="relative inline-flex items-center">
+    <label className="relative inline-flex items-center" title={disabled ? `${label} filter is coming soon` : undefined}>
       <Icon className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
-      <span className="sr-only">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-border-input bg-surface ps-9 pe-9 text-body-sm font-medium text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50">
+      <span className="sr-only">{disabled ? `${label} (coming soon)` : label}</span>
+      <select disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)} className={cn("h-11 w-full appearance-none rounded-lg border border-border-input bg-surface ps-9 pe-9 text-body-sm font-medium text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50", disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer")}>
         {children}
       </select>
       <ChevronDown className="pointer-events-none absolute end-3 size-4 text-ink-subtle" aria-hidden="true" />
@@ -110,7 +110,7 @@ function fmt(iso: string | null) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number }) {
+export function EnrollmentsTab() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [progressFilter, setProgressFilter] = useState("all");
@@ -118,10 +118,11 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  const inProgress = Math.round(totalEnrollments * 0.65);
-  const completed = Math.round(totalEnrollments * 0.29);
-  const notStarted = totalEnrollments - inProgress - completed;
-  const certificates = completed * 2 + 22;
+  const total = ROWS.length;
+  const inProgress = ROWS.filter((r) => statusOf(r.progress) === "in-progress").length;
+  const completed = ROWS.filter((r) => statusOf(r.progress) === "completed").length;
+  const notStarted = ROWS.filter((r) => statusOf(r.progress) === "not-started").length;
+  const certificates = completed;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -167,11 +168,11 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
     <div className="space-y-4">
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <TrendStat tone="primary" icon={<Users className="size-5" />} value={totalEnrollments.toLocaleString()} label="Total Enrollments" trend="+12%" />
-        <TrendStat tone="teal" icon={<CirclePlay className="size-5" />} value={inProgress.toLocaleString()} label="In Progress" trend="+10%" />
-        <TrendStat tone="violet" icon={<CircleCheck className="size-5" />} value={completed.toLocaleString()} label="Completed" trend="+18%" />
-        <TrendStat tone="rose" icon={<CircleX className="size-5" />} value={notStarted.toLocaleString()} label="Not Started" trend="+5%" />
-        <TrendStat tone="warm" icon={<GraduationCap className="size-5" />} value={certificates.toLocaleString()} label="Certificates Issued" trend="+18%" />
+        <TrendStat tone="primary" icon={<Users className="size-5" />} value={total.toLocaleString()} label="Total Enrollments" />
+        <TrendStat tone="teal" icon={<CirclePlay className="size-5" />} value={inProgress.toLocaleString()} label="In Progress" />
+        <TrendStat tone="violet" icon={<CircleCheck className="size-5" />} value={completed.toLocaleString()} label="Completed" />
+        <TrendStat tone="rose" icon={<CircleX className="size-5" />} value={notStarted.toLocaleString()} label="Not Started" />
+        <TrendStat tone="warm" icon={<GraduationCap className="size-5" />} value={certificates.toLocaleString()} label="Certificates Issued" />
       </div>
 
       {/* Filters */}
@@ -193,12 +194,12 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
             <option value="lt50">Below 50%</option>
             <option value="gte50">50% and above</option>
           </Select>
-          <Select icon={Calendar} label="Enrollment date" value="all" onChange={() => {}}>
+          <Select icon={Calendar} label="Enrollment date" value="all" onChange={() => {}} disabled>
             <option value="all">Enrollment Date</option>
             <option value="30d">Last 30 Days</option>
             <option value="90d">Last 90 Days</option>
           </Select>
-          <Button variant="outline-primary">
+          <Button variant="outline-primary" disabled title="Export is coming soon" aria-label="Export (coming soon)" className="cursor-not-allowed opacity-40">
             <Download className="size-4" aria-hidden="true" />
             Export
           </Button>
@@ -253,7 +254,7 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
                   <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{fmt(r.completed)}</td>
                   <td className="px-4 py-3">
                     {st === "completed" ? (
-                      <button type="button" className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary-50 px-2.5 py-1 text-caption font-semibold text-primary hover:bg-primary-100">
+                      <button type="button" disabled title="Certificate view is coming soon" aria-label="View certificate (coming soon)" className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary-50 px-2.5 py-1 text-caption font-semibold text-primary cursor-not-allowed opacity-40">
                         <Award className="size-3.5" aria-hidden="true" />
                         View
                       </button>
@@ -263,9 +264,9 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-0.5">
-                      <button type="button" aria-label="View" className={iconAction}><Eye className="size-4" aria-hidden="true" /></button>
-                      <button type="button" aria-label="Progress report" className={iconAction}><BarChart3 className="size-4" aria-hidden="true" /></button>
-                      <button type="button" aria-label="More" className={iconAction}><MoreVertical className="size-4" aria-hidden="true" /></button>
+                      <button type="button" disabled title="View is coming soon" aria-label="View (coming soon)" className={iconActionDisabled}><Eye className="size-4" aria-hidden="true" /></button>
+                      <button type="button" disabled title="Progress report is coming soon" aria-label="Progress report (coming soon)" className={iconActionDisabled}><BarChart3 className="size-4" aria-hidden="true" /></button>
+                      <button type="button" disabled title="More is coming soon" aria-label="More (coming soon)" className={iconActionDisabled}><MoreVertical className="size-4" aria-hidden="true" /></button>
                     </div>
                   </td>
                 </tr>
@@ -278,7 +279,7 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-caption text-ink-subtle">
           Showing {filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}–
-          {Math.min(safePage * PAGE_SIZE, filtered.length)} of {totalEnrollments.toLocaleString()} enrollments
+          {Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length} enrollments
         </p>
         <div className="flex items-center gap-1">
           <PagerBtn label="First" disabled={safePage === 1} onClick={() => setPage(1)}><ChevronsLeft className="size-4" aria-hidden="true" /></PagerBtn>
@@ -294,7 +295,7 @@ export function EnrollmentsTab({ totalEnrollments }: { totalEnrollments: number 
   );
 }
 
-const iconAction = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const iconActionDisabled = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted cursor-not-allowed opacity-40";
 
 function PagerBtn({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

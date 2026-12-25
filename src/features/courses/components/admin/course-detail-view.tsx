@@ -185,7 +185,7 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
             <Curriculum course={course} sections={sections} lessons={lessons} />
           </>
         ) : tab === "enrollments" ? (
-          <EnrollmentsTab totalEnrollments={course.enrolled} />
+          <EnrollmentsTab />
         ) : (
           <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-6 py-20 text-center">
             <span className="flex size-12 items-center justify-center rounded-xl bg-primary-50 text-primary">

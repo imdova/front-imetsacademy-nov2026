@@ -27,11 +27,12 @@ export function RevenueTrendChart({ points }: { points: RevenuePoint[] }) {
     <div className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-h4 text-ink">Revenue Trend</h3>
-        <span className="relative inline-flex items-center">
+        <span className="relative inline-flex items-center" title="Period filter is coming soon">
           <select
-            aria-label="Period"
+            aria-label="Period (coming soon)"
             defaultValue="6m"
-            className="h-9 cursor-pointer appearance-none rounded-lg border border-border-input bg-surface ps-3 pe-8 text-caption font-medium text-ink outline-none focus-visible:border-primary"
+            disabled
+            className="h-9 cursor-not-allowed appearance-none rounded-lg border border-border-input bg-surface ps-3 pe-8 text-caption font-medium text-ink opacity-40 outline-none focus-visible:border-primary"
           >
             <option value="6m">Last 6 Months</option>
             <option value="12m">Last 12 Months</option>

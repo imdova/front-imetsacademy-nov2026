@@ -62,12 +62,12 @@ function StatusPill({ status }: { status: TxnStatus }) {
   );
 }
 
-function Select({ icon: Icon, label, value, onChange, children }: { icon: typeof Calendar; label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+function Select({ icon: Icon, label, value, onChange, children, disabled }: { icon: typeof Calendar; label: string; value: string; onChange: (v: string) => void; children: React.ReactNode; disabled?: boolean }) {
   return (
-    <label className="relative inline-flex items-center">
+    <label className="relative inline-flex items-center" title={disabled ? `${label} filter is coming soon` : undefined}>
       <Icon className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
-      <span className="sr-only">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-border-input bg-surface ps-9 pe-9 text-body-sm font-medium text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50">
+      <span className="sr-only">{disabled ? `${label} (coming soon)` : label}</span>
+      <select disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)} className={cn("h-11 w-full appearance-none rounded-lg border border-border-input bg-surface ps-9 pe-9 text-body-sm font-medium text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50", disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer")}>
         {children}
       </select>
       <ChevronDown className="pointer-events-none absolute end-3 size-4 text-ink-subtle" aria-hidden="true" />
@@ -160,7 +160,7 @@ export function TransactionsTable({ transactions }: { transactions: AdminTransac
               <input type="search" value={search} onChange={(e) => onFilter(setSearch)(e.target.value)} placeholder="Search by transaction ID, student, or course…" className="h-11 w-full rounded-lg border border-border-input bg-surface ps-11 pe-4 text-body-sm text-ink outline-none placeholder:text-ink-subtle focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50" />
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <Select icon={Calendar} label="Time" value="all" onChange={() => {}}>
+              <Select icon={Calendar} label="Time" value="all" onChange={() => {}} disabled>
                 <option value="all">All Time</option>
                 <option value="30d">Last 30 Days</option>
                 <option value="90d">Last 90 Days</option>
@@ -238,8 +238,8 @@ export function TransactionsTable({ transactions }: { transactions: AdminTransac
                       <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatDateTime(t.date)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-0.5">
-                          <button type="button" aria-label="View transaction" className={iconAction}><Eye className="size-4" aria-hidden="true" /></button>
-                          <button type="button" aria-label="More actions" className={iconAction}><MoreVertical className="size-4" aria-hidden="true" /></button>
+                          <button type="button" disabled title="View transaction is coming soon" aria-label="View transaction (coming soon)" className={iconActionDisabled}><Eye className="size-4" aria-hidden="true" /></button>
+                          <button type="button" disabled title="More actions are coming soon" aria-label="More actions (coming soon)" className={iconActionDisabled}><MoreVertical className="size-4" aria-hidden="true" /></button>
                         </div>
                       </td>
                     </tr>
@@ -270,7 +270,7 @@ export function TransactionsTable({ transactions }: { transactions: AdminTransac
   );
 }
 
-const iconAction = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const iconActionDisabled = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted cursor-not-allowed opacity-40";
 
 function PagerBtn({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

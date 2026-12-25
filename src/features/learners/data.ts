@@ -18,14 +18,10 @@ export type Learner = {
 };
 
 export type LearnerStats = {
-  total: string;
-  active: string;
-  completedCourses: string;
-  newThisMonth: string;
-  totalTrend: string;
-  activeTrend: string;
-  completedTrend: string;
-  newTrend: string;
+  total: number;
+  active: number;
+  completedCourses: number;
+  newThisMonth: number;
 };
 
 function initials(name: string): string {
@@ -114,14 +110,20 @@ const learners: Learner[] = NAMES.map((name, i) => {
 });
 
 const stats: LearnerStats = {
-  total: "3,482",
-  active: "2,764",
-  completedCourses: "612",
-  newThisMonth: "128",
-  totalTrend: "+12%",
-  activeTrend: "+14%",
-  completedTrend: "+18%",
-  newTrend: "+9%",
+  total: learners.length,
+  active: learners.filter((l) => l.status === "active").length,
+  completedCourses: learners
+    .filter((l) => l.status === "completed")
+    .reduce((n, l) => n + l.enrollments, 0),
+  newThisMonth: (() => {
+    // Count learners who joined in the most recent month present in the data.
+    const latest = learners.reduce((m, l) => Math.max(m, new Date(l.joined).getTime()), 0);
+    const ref = new Date(latest);
+    return learners.filter((l) => {
+      const j = new Date(l.joined);
+      return j.getUTCFullYear() === ref.getUTCFullYear() && j.getUTCMonth() === ref.getUTCMonth();
+    }).length;
+  })(),
 };
 
 export async function getLearners(): Promise<{ items: Learner[]; stats: LearnerStats }> {

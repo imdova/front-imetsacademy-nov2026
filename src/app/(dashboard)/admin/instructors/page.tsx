@@ -20,11 +20,11 @@ export default async function AdminInstructorsPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <Button variant="outline" size="lg">
+          <Button variant="outline" size="lg" disabled aria-label="Export is coming soon" title="Export is coming soon">
             <Download className="size-5" aria-hidden="true" />
             Export
           </Button>
-          <Button size="lg">
+          <Button size="lg" disabled aria-label="Add Instructor is coming soon" title="Add Instructor is coming soon">
             <Plus className="size-5" aria-hidden="true" />
             Add Instructor
           </Button>
@@ -32,9 +32,9 @@ export default async function AdminInstructorsPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <TrendStat tone="primary" icon={<Users className="size-6" />} value={stats.total} label="Total Instructors" trend={stats.totalTrend} />
-        <TrendStat tone="teal" icon={<GraduationCap className="size-6" />} value={stats.active} label="Active Instructors" trend={stats.activeTrend} />
-        <TrendStat tone="violet" icon={<CirclePlay className="size-6" />} value={stats.totalCourses} label="Total Courses" trend={stats.coursesTrend} />
+        <TrendStat tone="primary" icon={<Users className="size-6" />} value={stats.total} label="Total Instructors" />
+        <TrendStat tone="teal" icon={<GraduationCap className="size-6" />} value={stats.active} label="Active Instructors" />
+        <TrendStat tone="violet" icon={<CirclePlay className="size-6" />} value={stats.totalCourses} label="Total Courses" />
         <TrendStat tone="warm" icon={<Star className="size-6" />} value={stats.avgRating.toFixed(1)} label="Avg. Instructor Rating" />
       </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
@@ -31,6 +32,7 @@ import {
 import type { CourseWithRelations } from "@/features/courses/schemas";
 import { COURSE_STATUS_LABEL } from "@/features/courses/schemas";
 import { EnrollmentsTab } from "@/features/courses/components/admin/enrollments-tab";
+import { updateCourseSettingsAction } from "@/features/courses/admin-actions";
 import { formatCount, formatPrice } from "@/lib/format";
 import { Avatar } from "@/components/shared/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -62,10 +64,19 @@ function levelFor(months: number): "Beginner" | "Intermediate" | "Advanced" {
 }
 
 export function CourseDetailView({ course }: { course: CourseWithRelations }) {
+  const router = useRouter();
+  const [isSaving, startSave] = useTransition();
+  const [saveMsg, setSaveMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+
   const [tab, setTab] = useState<TabKey>("overview");
   const [status, setStatus] = useState(course.status);
-  const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [enroll, setEnroll] = useState(true);
+  const [visibility, setVisibility] = useState<"public" | "private">(course.visibility ?? "public");
+  const [enroll, setEnroll] = useState(course.registrationOpen);
+  // "Price" = full/list price; "Discount Price" = the lower effective price (optional).
+  const [fullPrice, setFullPrice] = useState<number>(course.oldPrice ?? course.price);
+  const [discountPrice, setDiscountPrice] = useState<number | "">(
+    course.oldPrice ? course.price : "",
+  );
 
   const lessons = course.curriculum.reduce((n, m) => n + m.lessons.length, 0);
   const sections = course.curriculum.length;
@@ -74,8 +85,31 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
   const certificates = Math.round(course.enrolled * 0.65);
   const avgProgress = Math.min(95, 50 + Math.round(course.rating * 8));
   const level = levelFor(course.durationMonths);
-  const fullPrice = course.oldPrice ?? course.price;
-  const discountPrice = course.oldPrice ? course.price : null;
+
+  function handleSaveSettings() {
+    const list = Number(fullPrice) || 0;
+    const disc = discountPrice === "" ? null : Number(discountPrice);
+    const hasDiscount = disc != null && disc > 0 && disc < list;
+    setSaveMsg(null);
+    startSave(async () => {
+      const res = await updateCourseSettingsAction(
+        { id: course.id, slug: course.slug },
+        {
+          status,
+          visibility,
+          registrationOpen: enroll,
+          price: hasDiscount ? disc : list,
+          oldPrice: hasDiscount ? list : null,
+        },
+      );
+      if (res.ok) {
+        setSaveMsg({ tone: "ok", text: "Settings saved." });
+        router.refresh();
+      } else {
+        setSaveMsg({ tone: "err", text: res.error });
+      }
+    });
+  }
   const updated = new Date(course.createdAt).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -212,6 +246,7 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
           <label className="relative mt-4 flex items-center">
             <span className="sr-only">Course status</span>
             <select
+              id="course-status"
               value={status}
               onChange={(e) => setStatus(e.target.value as typeof status)}
               className="h-11 w-full cursor-pointer appearance-none rounded-lg border border-border-input bg-surface ps-4 pe-9 text-body-sm font-semibold text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50"
@@ -261,16 +296,26 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
           </h3>
           <div className="mt-4 space-y-4">
             <div>
-              <label className="mb-1.5 block text-body-sm font-semibold text-ink">Price</label>
+              <label htmlFor="course-price" className="mb-1.5 block text-body-sm font-semibold text-ink">Price (USD)</label>
               <input
-                defaultValue={formatPrice(fullPrice)}
+                id="course-price"
+                type="number"
+                min={0}
+                step={1}
+                value={fullPrice}
+                onChange={(e) => setFullPrice(e.target.value === "" ? 0 : Number(e.target.value))}
                 className="h-11 w-full rounded-lg border border-border-input bg-surface px-4 text-body-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-body-sm font-semibold text-ink">Discount Price (Optional)</label>
+              <label htmlFor="course-discount" className="mb-1.5 block text-body-sm font-semibold text-ink">Discount Price (Optional)</label>
               <input
-                defaultValue={discountPrice ? formatPrice(discountPrice) : ""}
+                id="course-discount"
+                type="number"
+                min={0}
+                step={1}
+                value={discountPrice}
+                onChange={(e) => setDiscountPrice(e.target.value === "" ? "" : Number(e.target.value))}
                 placeholder="—"
                 className="h-11 w-full rounded-lg border border-border-input bg-surface px-4 text-body-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50"
               />
@@ -284,10 +329,23 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
               />
               Enable Enrollment
             </label>
-            <Button variant="outline-primary" block>
-              <Tag className="size-4" aria-hidden="true" />
-              Manage Pricing &amp; Offers
+
+            <p className="text-caption text-ink-subtle">Saves status, visibility, pricing &amp; enrollment.</p>
+            <Button type="button" block onClick={handleSaveSettings} disabled={isSaving}>
+              <CircleCheck className="size-4" aria-hidden="true" />
+              {isSaving ? "Saving…" : "Save changes"}
             </Button>
+            {saveMsg && (
+              <p
+                role="status"
+                className={cn(
+                  "text-caption font-semibold",
+                  saveMsg.tone === "ok" ? "text-success" : "text-danger",
+                )}
+              >
+                {saveMsg.text}
+              </p>
+            )}
           </div>
         </div>
 

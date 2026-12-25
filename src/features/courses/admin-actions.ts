@@ -1,10 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createCourse, deleteCourse, duplicateCourse, updateCourse } from "@/lib/dal/courses";
+import {
+  createCourse,
+  deleteCourse,
+  duplicateCourse,
+  updateCourse,
+  updateCourseSettings,
+} from "@/lib/dal/courses";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
 import { createCourseFormSchema, type CreateCourseForm } from "@/features/courses/wizard-schema";
+import { courseSettingsPatchSchema, type CourseSettingsPatch } from "@/features/courses/schemas";
 
 export type CreateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
 export type UpdateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
@@ -47,6 +54,27 @@ export async function updateCourseAction(
   } catch (error) {
     logger.error("Update course failed", error);
     return { ok: false, error: "Something went wrong saving the course. Please try again." };
+  }
+}
+
+/** Update course-detail settings: status, visibility, pricing, registration. */
+export async function updateCourseSettingsAction(
+  ref: { id: string; slug: string },
+  patch: CourseSettingsPatch,
+): Promise<UpdateCourseResult> {
+  const parsed = courseSettingsPatchSchema.safeParse(patch);
+  if (!parsed.success) {
+    return { ok: false, error: "Some values are invalid. Please review and try again." };
+  }
+  try {
+    const updated = await updateCourseSettings(ref, parsed.data);
+    revalidatePath(routes.admin.courses);
+    revalidatePath(routes.admin.courseDetail(ref.slug));
+    logger.info("Course settings updated", { slug: updated.slug, status: updated.status });
+    return { ok: true, slug: updated.slug };
+  } catch (error) {
+    logger.error("Update course settings failed", error);
+    return { ok: false, error: "Something went wrong saving. Please try again." };
   }
 }
 

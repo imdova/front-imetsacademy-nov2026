@@ -87,6 +87,9 @@ export const courseSchema = z.object({
   reviews: z.number().int().nonnegative(),
   enrolled: z.number().int().nonnegative(),
   registrationOpen: z.boolean(),
+  // Listing visibility. Optional so records seeded before this field still parse;
+  // read sites treat a missing value as "public".
+  visibility: z.enum(["public", "private"]).optional(),
   featured: z.boolean(),
   keyBenefits: z.array(z.string()),
   whatYouLearn: z.array(z.string()),
@@ -101,6 +104,16 @@ export const courseWithRelationsSchema = courseSchema.extend({
   category: categorySchema,
 });
 export type CourseWithRelations = z.infer<typeof courseWithRelationsSchema>;
+
+/** Partial patch for the course-detail settings rail (status / visibility / pricing). */
+export const courseSettingsPatchSchema = z.object({
+  status: courseStatusSchema.optional(),
+  visibility: z.enum(["public", "private"]).optional(),
+  price: z.number().nonnegative().optional(),
+  oldPrice: z.number().nonnegative().nullable().optional(),
+  registrationOpen: z.boolean().optional(),
+});
+export type CourseSettingsPatch = z.infer<typeof courseSettingsPatchSchema>;
 
 /** Sort options for the explore listing. */
 export const courseSortSchema = z.enum([

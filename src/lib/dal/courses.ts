@@ -7,8 +7,10 @@ import {
   categorySchema,
   courseListQuerySchema,
   courseListResponseSchema,
+  courseSettingsPatchSchema,
   courseWithRelationsSchema,
   type CourseListQueryRaw,
+  type CourseSettingsPatch,
 } from "@/features/courses/schemas";
 import { createCourseFormSchema, type CreateCourseForm } from "@/features/courses/wizard-schema";
 
@@ -69,6 +71,19 @@ export async function createCourse(input: CreateCourseForm) {
 export async function updateCourse(ref: { id: string; slug: string }, input: CreateCourseForm) {
   const data = createCourseFormSchema.parse(input);
   const raw = await adapter.updateCourse(ref, data);
+  return courseWithRelationsSchema.parse(raw);
+}
+
+/**
+ * Updates a small set of course-detail settings (status, visibility, pricing,
+ * registration) without going through the lossy wizard mapping.
+ */
+export async function updateCourseSettings(
+  ref: { id: string; slug: string },
+  patch: CourseSettingsPatch,
+) {
+  const data = courseSettingsPatchSchema.parse(patch);
+  const raw = await adapter.updateCourseSettings(ref, data);
   return courseWithRelationsSchema.parse(raw);
 }
 

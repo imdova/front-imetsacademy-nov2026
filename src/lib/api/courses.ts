@@ -1,6 +1,6 @@
 import "server-only";
 import { apiFetch, unwrap, unwrapList } from "@/lib/api/client";
-import type { CourseListQuery } from "@/features/courses/schemas";
+import type { CourseListQuery, CourseSettingsPatch } from "@/features/courses/schemas";
 import type { CreateCourseForm } from "@/features/courses/wizard-schema";
 
 /**
@@ -364,6 +364,38 @@ export async function updateCourse(
     })),
     status: input.publishOption === "publish-now" ? "published" : "draft",
   };
+
+  const res = await apiFetch(`/courses/${encodeURIComponent(ref.id)}`, {
+    method: "PATCH",
+    body,
+    auth: true,
+  });
+  const updated = unwrap<ApiCourse>(res);
+  const cats = await categoryMap();
+  return mapCourse(updated, cats);
+}
+
+export async function updateCourseSettings(
+  ref: { id: string; slug: string },
+  patch: CourseSettingsPatch,
+): Promise<unknown> {
+  // The backend stores `price` (list) + `discountPrice` (effective); our model
+  // carries `price` (effective) + `oldPrice` (list). Map between the two.
+  // Note: the backend has no visibility/registrationOpen columns, so those parts
+  // of the patch are best-effort no-ops in API mode (fully persisted in mock).
+  const body: Record<string, unknown> = {};
+  if (patch.status) body.status = patch.status;
+  if (patch.price !== undefined || patch.oldPrice !== undefined) {
+    const effective = patch.price;
+    const list = patch.oldPrice;
+    if (list != null && effective != null) {
+      body.price = list;
+      body.discountPrice = effective;
+    } else if (effective != null) {
+      body.price = effective;
+      body.discountPrice = 0;
+    }
+  }
 
   const res = await apiFetch(`/courses/${encodeURIComponent(ref.id)}`, {
     method: "PATCH",

@@ -6,6 +6,7 @@ import type {
   Course,
   CourseListQuery,
   CourseModule,
+  CourseSettingsPatch,
   CourseWithRelations,
   Instructor,
 } from "@/features/courses/schemas";
@@ -843,6 +844,36 @@ export async function updateCourse(
     language: input.language,
     status: STATUS_BY_PUBLISH[input.publishOption],
     curriculum,
+  };
+
+  courses[idx] = updated;
+  return structuredClone(withRelations(updated));
+}
+
+/** Applies a settings patch (status / visibility / pricing / registration). */
+export async function updateCourseSettings(
+  ref: { id: string; slug: string },
+  patch: CourseSettingsPatch,
+): Promise<CourseWithRelations> {
+  await delay();
+  const idx = courses.findIndex((c) => c.slug === ref.slug || c.id === ref.id);
+  if (idx === -1) throw new NotFoundError(`Course not found: ${ref.slug}`);
+  const existing = courses[idx]!;
+
+  const price = patch.price ?? existing.price;
+  const oldPrice = patch.oldPrice !== undefined ? patch.oldPrice : existing.oldPrice;
+  // Keep discountPercent consistent with the (new) price pair.
+  const discountPercent =
+    oldPrice && oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : null;
+
+  const updated: Course = {
+    ...existing,
+    status: patch.status ?? existing.status,
+    visibility: patch.visibility ?? existing.visibility,
+    registrationOpen: patch.registrationOpen ?? existing.registrationOpen,
+    price,
+    oldPrice,
+    discountPercent,
   };
 
   courses[idx] = updated;

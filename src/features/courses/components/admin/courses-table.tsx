@@ -31,7 +31,11 @@ import {
 } from "@/features/courses/schemas";
 import { routes } from "@/config/routes";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { deleteCourseAction, duplicateCourseAction } from "@/features/courses/admin-actions";
+import {
+  deleteCourseAction,
+  duplicateCourseAction,
+  updateCourseSettingsAction,
+} from "@/features/courses/admin-actions";
 import { formatCount, formatPrice } from "@/lib/format";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -249,6 +253,38 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
     });
   }
 
+  // ── Bulk actions ──────────────────────────────────────────
+  const router = useRouter();
+  const [bulkPending, startBulk] = useTransition();
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  function selectedRefs() {
+    return courses
+      .filter((c) => selected.has(c.id))
+      .map((c) => ({ id: c.id, slug: c.slug }));
+  }
+
+  function bulkArchive() {
+    const refs = selectedRefs();
+    if (refs.length === 0) return;
+    startBulk(async () => {
+      for (const ref of refs) await updateCourseSettingsAction(ref, { status: "archived" });
+      setSelected(new Set());
+      router.refresh();
+    });
+  }
+
+  function bulkDelete() {
+    const refs = selectedRefs();
+    if (refs.length === 0) return;
+    startBulk(async () => {
+      for (const ref of refs) await deleteCourseAction(ref);
+      setSelected(new Set());
+      setConfirmBulkDelete(false);
+      router.refresh();
+    });
+  }
+
   function setHeaderSort(key: SortKey) {
     const current = sort;
     if (current.key === key) {
@@ -343,21 +379,42 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
 
       {/* Bulk bar */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-50 px-4 py-2.5">
+        <div data-testid="bulk-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-50 px-4 py-2.5">
           <span className="text-body-sm font-semibold text-primary">
             {selected.size} selected
           </span>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled title="Archive is coming soon" aria-label="Archive (coming soon)" className="cursor-not-allowed opacity-40">
+            <Button variant="outline" size="sm" onClick={bulkArchive} disabled={bulkPending}>
               <Archive className="size-4" aria-hidden="true" />
               Archive
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setSelected(new Set())}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmBulkDelete(true)}
+              disabled={bulkPending}
+              className="border-danger/40 text-danger hover:bg-danger-50"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Delete
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setSelected(new Set())} disabled={bulkPending}>
               Clear
             </Button>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmBulkDelete}
+        tone="danger"
+        title={`Delete ${selected.size} course${selected.size === 1 ? "" : "s"}?`}
+        message="This permanently removes the selected courses. This action cannot be undone."
+        confirmLabel={bulkPending ? "Deleting…" : "Delete"}
+        pending={bulkPending}
+        onConfirm={bulkDelete}
+        onCancel={() => setConfirmBulkDelete(false)}
+      />
 
       {/* Content */}
       {pageRows.length === 0 ? (

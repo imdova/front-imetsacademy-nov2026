@@ -143,6 +143,19 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
     });
   }
 
+  const [bulkPending, startBulk] = useTransition();
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  function bulkDelete() {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    startBulk(async () => {
+      for (const id of ids) await deleteCategoryAction(id);
+      setItems((prev) => prev.filter((c) => !selected.has(c.id)));
+      setSelected(new Set());
+      setConfirmBulkDelete(false);
+    });
+  }
+
   function handleDuplicated(source: AdminCategory, created: { id: string; name: string; slug: string }) {
     setItems((prev) => {
       const maxOrder = prev.reduce((m, c) => Math.max(m, c.order), 0);
@@ -206,11 +219,28 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
       </div>
 
       {selected.size > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-50 px-4 py-2.5">
+        <div data-testid="bulk-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-50 px-4 py-2.5">
           <span className="text-body-sm font-semibold text-primary">{selected.size} selected</span>
-          <button type="button" onClick={() => setSelected(new Set())} className="text-body-sm font-semibold text-primary hover:underline">Clear</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setConfirmBulkDelete(true)} disabled={bulkPending} className="inline-flex items-center gap-1.5 rounded-md border border-danger/40 bg-surface px-2.5 py-1.5 text-caption font-semibold text-danger transition-colors hover:bg-danger-50 disabled:opacity-50">
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Delete
+            </button>
+            <button type="button" onClick={() => setSelected(new Set())} disabled={bulkPending} className="text-body-sm font-semibold text-primary hover:underline disabled:opacity-50">Clear</button>
+          </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmBulkDelete}
+        tone="danger"
+        title={`Delete ${selected.size} categor${selected.size === 1 ? "y" : "ies"}?`}
+        message="This permanently removes the selected categories. This action cannot be undone."
+        confirmLabel={bulkPending ? "Deleting…" : "Delete"}
+        pending={bulkPending}
+        onConfirm={bulkDelete}
+        onCancel={() => setConfirmBulkDelete(false)}
+      />
 
       {view === "grid" ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

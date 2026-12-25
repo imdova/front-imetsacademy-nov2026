@@ -96,6 +96,18 @@ export function InstructorsTable({ instructors }: { instructors: AdminInstructor
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  const router = useRouter();
+  const [bulkPending, startBulk] = useTransition();
+  function bulkStatus(status: InstructorStatus) {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    startBulk(async () => {
+      for (const id of ids) await setInstructorStatusAction(id, status);
+      setSelected(new Set());
+      router.refresh();
+    });
+  }
+
   const expertises = useMemo(() => [...new Set(instructors.map((i) => i.expertise))].sort(), [instructors]);
   const counts = useMemo(
     () => ({
@@ -245,9 +257,19 @@ export function InstructorsTable({ instructors }: { instructors: AdminInstructor
       </div>
 
       {selected.size > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-50 px-4 py-2.5">
+        <div data-testid="bulk-bar" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-50 px-4 py-2.5">
           <span className="text-body-sm font-semibold text-primary">{selected.size} selected</span>
-          <button type="button" onClick={() => setSelected(new Set())} className="text-body-sm font-semibold text-primary hover:underline">Clear</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => bulkStatus("active")} disabled={bulkPending} className="inline-flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1.5 text-caption font-semibold text-on-dark transition-colors hover:bg-success/90 disabled:opacity-50">
+              <CircleCheck className="size-3.5" aria-hidden="true" />
+              Approve
+            </button>
+            <button type="button" onClick={() => bulkStatus("inactive")} disabled={bulkPending} className="inline-flex items-center gap-1.5 rounded-md border border-border-input bg-surface px-2.5 py-1.5 text-caption font-semibold text-ink-muted transition-colors hover:border-danger hover:text-danger disabled:opacity-50">
+              <CircleX className="size-3.5" aria-hidden="true" />
+              Deactivate
+            </button>
+            <button type="button" onClick={() => setSelected(new Set())} disabled={bulkPending} className="text-body-sm font-semibold text-primary hover:underline disabled:opacity-50">Clear</button>
+          </div>
         </div>
       )}
 

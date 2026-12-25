@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Archive,
   ChevronDown,
@@ -16,10 +17,10 @@ import {
   GraduationCap,
   LayoutGrid,
   List,
-  MoreVertical,
   Pencil,
   Search,
   Signal,
+  Trash2,
   Users,
 } from "lucide-react";
 import {
@@ -29,6 +30,8 @@ import {
   type CourseWithRelations,
 } from "@/features/courses/schemas";
 import { routes } from "@/config/routes";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { deleteCourseAction, duplicateCourseAction } from "@/features/courses/admin-actions";
 import { formatCount, formatPrice } from "@/lib/format";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -450,7 +453,7 @@ export function CoursesTable({ courses }: { courses: CourseWithRelations[] }) {
                       {formatUpdated(c.createdAt)}
                     </td>
                     <td className="px-4 py-3">
-                      <RowActions slug={c.slug} />
+                      <RowActions course={c} />
                     </td>
                   </tr>
                 );
@@ -573,22 +576,53 @@ function PagerBtn({
 }
 
 const iconAction =
-  "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-const iconActionDisabled =
-  "inline-flex size-8 items-center justify-center rounded-md text-ink-muted cursor-not-allowed opacity-40";
+  "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40";
 
-function RowActions({ slug }: { slug: string }) {
+const iconActionDanger =
+  "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-danger-50 hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40";
+
+function RowActions({ course }: { course: CourseWithRelations }) {
+  const router = useRouter();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const ref = { id: course.id, slug: course.slug };
+
+  function onDuplicate() {
+    startTransition(async () => {
+      const res = await duplicateCourseAction(ref);
+      if (res.ok) router.push(routes.admin.editCourse(res.slug));
+    });
+  }
+  function onDelete() {
+    startTransition(async () => {
+      const res = await deleteCourseAction(ref);
+      if (res.ok) {
+        setConfirmOpen(false);
+        router.refresh();
+      }
+    });
+  }
+
   return (
     <div className="flex items-center gap-0.5">
-      <Link href={routes.admin.courseDetail(slug)} aria-label="Edit course" className={iconAction}>
+      <Link href={routes.admin.editCourse(course.slug)} aria-label={`Edit ${course.title}`} title="Edit course" className={iconAction}>
         <Pencil className="size-4" aria-hidden="true" />
       </Link>
-      <button type="button" disabled title="Duplicate course is coming soon" aria-label="Duplicate course (coming soon)" className={iconActionDisabled}>
+      <button type="button" onClick={onDuplicate} disabled={pending} title="Duplicate course" aria-label={`Duplicate ${course.title}`} className={iconAction}>
         <Copy className="size-4" aria-hidden="true" />
       </button>
-      <button type="button" disabled title="More actions are coming soon" aria-label="More actions (coming soon)" className={iconActionDisabled}>
-        <MoreVertical className="size-4" aria-hidden="true" />
+      <button type="button" onClick={() => setConfirmOpen(true)} disabled={pending} title="Delete course" aria-label={`Delete ${course.title}`} className={iconActionDanger}>
+        <Trash2 className="size-4" aria-hidden="true" />
       </button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete course?"
+        message={`“${course.title}” will be permanently removed. This can't be undone.`}
+        confirmLabel="Delete course"
+        pending={pending}
+        onConfirm={onDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }
@@ -650,7 +684,7 @@ function CourseGrid({
                 <Signal className={cn("size-4", levelColor[r.level])} aria-hidden="true" />
                 {r.level}
               </span>
-              <RowActions slug={c.slug} />
+              <RowActions course={c} />
             </div>
           </div>
         );

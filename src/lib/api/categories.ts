@@ -51,3 +51,7 @@ export async function update(id: string, body: UpdateCategoryBody): Promise<ApiC
   });
   return unwrap<ApiCategory>(res);
 }
+
+export async function remove(id: string): Promise<void> {
+  await apiFetch(`/categories/${encodeURIComponent(id)}`, { method: "DELETE", auth: true });
+}

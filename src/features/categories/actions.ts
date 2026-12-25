@@ -3,6 +3,10 @@
 import { updateTag } from "next/cache";
 import { serverEnv } from "@/lib/env.server";
 import * as api from "@/lib/api/categories";
+import {
+  deleteCategory as mockDeleteCategory,
+  duplicateCategory as mockDuplicateCategory,
+} from "@/features/categories/data";
 
 export type CreateCategoryInput = {
   name: string;
@@ -92,5 +96,52 @@ export async function updateCategoryAction(input: UpdateCategoryInput): Promise<
     return { ok: true, message: "Category updated." };
   } catch (e) {
     return { ok: false, message: errorMessage(e, "Could not save the category.") };
+  }
+}
+
+/** Deletes a category (admin). */
+export async function deleteCategoryAction(id: string): Promise<CategoryActionResult> {
+  if (!id) return { ok: false, message: "Missing category id." };
+  try {
+    if (serverEnv.DATA_SOURCE === "api") {
+      await api.remove(id);
+      updateTag("categories");
+    } else {
+      await mockDeleteCategory(id);
+    }
+    return { ok: true, message: "Category deleted." };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e, "Could not delete the category.") };
+  }
+}
+
+export type DuplicateCategoryResult =
+  | { ok: true; message: string; id: string; name: string; slug: string }
+  | { ok: false; message: string };
+
+/** Creates an inactive copy of a category (admin). */
+export async function duplicateCategoryAction(id: string): Promise<DuplicateCategoryResult> {
+  if (!id) return { ok: false, message: "Missing category id." };
+  try {
+    if (serverEnv.DATA_SOURCE === "api") {
+      const all = await api.listAll();
+      const source = all.find((c) => c.id === id);
+      if (!source) return { ok: false, message: "Category not found." };
+      const created = await api.create({
+        name: `${source.name} (Copy)`,
+        slug: `${source.slug}-copy`,
+        description: source.description,
+        icon: source.icon,
+        color: source.color,
+        order: (source.order ?? 0) + 1,
+        active: false,
+      });
+      updateTag("categories");
+      return { ok: true, message: "Category duplicated.", id: created.id, name: created.name, slug: created.slug };
+    }
+    const copy = await mockDuplicateCategory(id);
+    return { ok: true, message: "Category duplicated.", id: copy.id, name: copy.name, slug: copy.slug };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e, "Could not duplicate the category.") };
   }
 }

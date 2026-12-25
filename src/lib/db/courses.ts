@@ -848,3 +848,43 @@ export async function updateCourse(
   courses[idx] = updated;
   return structuredClone(withRelations(updated));
 }
+
+/** Removes a course from the in-memory store. */
+export async function deleteCourse(ref: { id: string; slug: string }): Promise<void> {
+  await delay();
+  const idx = courses.findIndex((c) => c.slug === ref.slug || c.id === ref.id);
+  if (idx === -1) throw new NotFoundError(`Course not found: ${ref.slug}`);
+  courses.splice(idx, 1);
+}
+
+/** Creates a draft copy of an existing course (reset metrics, new id/slug). */
+export async function duplicateCourse(
+  ref: { id: string; slug: string },
+): Promise<CourseWithRelations> {
+  await delay();
+  const source = courses.find((c) => c.slug === ref.slug || c.id === ref.id);
+  if (!source) throw new NotFoundError(`Course not found: ${ref.slug}`);
+
+  const seq = String(courses.length + 1).padStart(3, "0");
+  const id = `crs_${Date.now().toString(36)}`;
+  const baseSlug = `${source.slug}-copy`;
+  const slug = courses.some((c) => c.slug === baseSlug) ? `${baseSlug}-${seq}` : baseSlug;
+
+  const copy: Course = {
+    ...structuredClone(source),
+    id,
+    slug,
+    code: `IM-NEW-${seq}`,
+    title: `${source.title} (Copy)`,
+    status: "draft",
+    registrationOpen: false,
+    featured: false,
+    rating: 0,
+    reviews: 0,
+    enrolled: 0,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  courses.unshift(copy);
+  return structuredClone(withRelations(copy));
+}

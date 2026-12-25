@@ -1,13 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createCourse, updateCourse } from "@/lib/dal/courses";
+import { createCourse, deleteCourse, duplicateCourse, updateCourse } from "@/lib/dal/courses";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
 import { createCourseFormSchema, type CreateCourseForm } from "@/features/courses/wizard-schema";
 
 export type CreateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
 export type UpdateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
+export type DeleteCourseResult = { ok: true } | { ok: false; error: string };
+export type DuplicateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
 
 /** Create a course from the admin wizard (re-validates, persists, revalidates). */
 export async function createCourseAction(values: CreateCourseForm): Promise<CreateCourseResult> {
@@ -45,5 +47,38 @@ export async function updateCourseAction(
   } catch (error) {
     logger.error("Update course failed", error);
     return { ok: false, error: "Something went wrong saving the course. Please try again." };
+  }
+}
+
+/** Delete a course (admin). */
+export async function deleteCourseAction(ref: {
+  id: string;
+  slug: string;
+}): Promise<DeleteCourseResult> {
+  try {
+    await deleteCourse(ref);
+    revalidatePath(routes.admin.courses);
+    revalidatePath(routes.admin.courseDetail(ref.slug));
+    logger.info("Course deleted", { slug: ref.slug });
+    return { ok: true };
+  } catch (error) {
+    logger.error("Delete course failed", error);
+    return { ok: false, error: "Something went wrong deleting the course. Please try again." };
+  }
+}
+
+/** Duplicate a course into a new draft (admin). */
+export async function duplicateCourseAction(ref: {
+  id: string;
+  slug: string;
+}): Promise<DuplicateCourseResult> {
+  try {
+    const copy = await duplicateCourse(ref);
+    revalidatePath(routes.admin.courses);
+    logger.info("Course duplicated", { from: ref.slug, to: copy.slug });
+    return { ok: true, slug: copy.slug };
+  } catch (error) {
+    logger.error("Duplicate course failed", error);
+    return { ok: false, error: "Something went wrong duplicating the course. Please try again." };
   }
 }

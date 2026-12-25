@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Copy, Eye, MoreVertical, Pencil } from "lucide-react";
+import { ArrowLeft, Eye, Pencil } from "lucide-react";
 import { getCourseBySlug } from "@/lib/dal/courses";
 import { routes } from "@/config/routes";
 import { Button } from "@/components/ui/button";
 import { CourseDetailView } from "@/features/courses/components/admin/course-detail-view";
+import { CourseDetailActions } from "@/features/courses/components/admin/course-detail-actions";
 
 export const metadata: Metadata = { title: "Course Details · Admin" };
 
@@ -57,25 +58,13 @@ export default async function AdminCourseDetailPage({
               Preview
             </Link>
           </Button>
-          <Button variant="outline" disabled title="Duplicating is coming soon">
-            <Copy className="size-4" aria-hidden="true" />
-            Duplicate
-          </Button>
+          <CourseDetailActions id={course.id} slug={course.slug} title={course.title} />
           <Button asChild>
             <Link href={routes.admin.editCourse(course.slug)}>
               <Pencil className="size-4" aria-hidden="true" />
               Edit Course
             </Link>
           </Button>
-          <button
-            type="button"
-            disabled
-            aria-label="More actions (coming soon)"
-            title="Coming soon"
-            className="inline-flex size-10 items-center justify-center rounded-md border border-border-input text-ink-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <MoreVertical className="size-5" aria-hidden="true" />
-          </button>
         </div>
       </div>
 

@@ -101,3 +101,44 @@ export async function getAdminCategories(): Promise<{
   await delay();
   return structuredClone({ items: categories, stats });
 }
+
+function syncStats() {
+  stats.totalCategories = categories.length;
+  stats.courses = categories.reduce((n, c) => n + c.courses, 0);
+}
+
+/** Removes a category from the in-memory store (dev/mock). */
+export async function deleteCategory(id: string): Promise<void> {
+  await delay();
+  const idx = categories.findIndex((c) => c.id === id);
+  if (idx === -1) throw new Error(`Category not found: ${id}`);
+  categories.splice(idx, 1);
+  syncStats();
+}
+
+/** Creates an inactive copy of a category (dev/mock) and returns it. */
+export async function duplicateCategory(id: string): Promise<AdminCategory> {
+  await delay();
+  const source = categories.find((c) => c.id === id);
+  if (!source) throw new Error(`Category not found: ${id}`);
+
+  const baseSlug = `${source.slug}-copy`;
+  let slug = baseSlug;
+  let n = 2;
+  while (categories.some((c) => c.slug === slug)) slug = `${baseSlug}-${n++}`;
+
+  const copy: AdminCategory = {
+    ...structuredClone(source),
+    id: `CAT-${Date.now().toString(36)}`,
+    name: `${source.name} (Copy)`,
+    slug,
+    status: "inactive",
+    courses: 0,
+    enrollments: 0,
+    order: categories.reduce((m, c) => Math.max(m, c.order), 0) + 1,
+    created: new Date().toISOString().slice(0, 10),
+  };
+  categories.push(copy);
+  syncStats();
+  return structuredClone(copy);
+}

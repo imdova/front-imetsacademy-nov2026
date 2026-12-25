@@ -374,3 +374,41 @@ export async function updateCourse(
   const cats = await categoryMap();
   return mapCourse(updated, cats);
 }
+
+export async function deleteCourse(ref: { id: string; slug: string }): Promise<void> {
+  await apiFetch(`/courses/${encodeURIComponent(ref.id)}`, { method: "DELETE", auth: true });
+}
+
+export async function duplicateCourse(ref: { id: string; slug: string }): Promise<unknown> {
+  // Read the source by slug, then POST a draft copy with a fresh title/slug.
+  const src = unwrap<ApiCourse>(
+    await apiFetch(`/courses/${encodeURIComponent(ref.slug)}`, { auth: true }),
+  );
+  const body = {
+    title: `${src.title} (Copy)`,
+    slug: `${kebab(src.title)}-copy`,
+    subtitle: src.subtitle,
+    description: src.description,
+    categorySlug: src.categorySlug,
+    durationWeeks: src.durationWeeks,
+    lessonsCount: src.lessonsCount,
+    hoursCount: src.hoursCount,
+    language: src.language,
+    thumbnailUrl: src.thumbnailUrl ?? undefined,
+    curriculum: (src.curriculum ?? []).map((m) => ({
+      title: m.title,
+      lessons: (m.lessons ?? []).map((l) => ({
+        title: l.title,
+        duration: l.duration,
+        type: l.type ?? "video",
+        preview: l.preview ?? false,
+      })),
+    })),
+    status: "draft",
+  };
+  const created = unwrap<ApiCourse>(
+    await apiFetch(`/courses`, { method: "POST", body, auth: true }),
+  );
+  const cats = await categoryMap();
+  return mapCourse(created, cats);
+}

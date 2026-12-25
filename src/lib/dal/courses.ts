@@ -71,3 +71,13 @@ export async function updateCourse(ref: { id: string; slug: string }, input: Cre
   const raw = await adapter.updateCourse(ref, data);
   return courseWithRelationsSchema.parse(raw);
 }
+
+export async function deleteCourse(ref: { id: string; slug: string }) {
+  await adapter.deleteCourse(ref);
+}
+
+/** Creates a draft copy of an existing course and returns it. */
+export async function duplicateCourse(ref: { id: string; slug: string }) {
+  const raw = await adapter.duplicateCourse(ref);
+  return courseWithRelationsSchema.parse(raw);
+}

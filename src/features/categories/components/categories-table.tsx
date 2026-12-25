@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -16,7 +16,6 @@ import {
   LayoutGrid,
   Layers,
   List,
-  MoreVertical,
   Pencil,
   Search,
   Trash2,
@@ -27,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { routes } from "@/config/routes";
 import type { AdminCategory } from "@/features/categories/data";
 import { CATEGORY_ICONS, colorTint } from "@/features/categories/icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { deleteCategoryAction, duplicateCategoryAction } from "@/features/categories/actions";
 
 function StatusPill({ status }: { status: AdminCategory["status"] }) {
   const active = status === "active";
@@ -132,6 +133,33 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
     setter(v);
     setPage(1);
   };
+
+  function handleDeleted(id: string) {
+    setItems((prev) => prev.filter((c) => c.id !== id));
+    setSelected((s) => {
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
+  }
+
+  function handleDuplicated(source: AdminCategory, created: { id: string; name: string; slug: string }) {
+    setItems((prev) => {
+      const maxOrder = prev.reduce((m, c) => Math.max(m, c.order), 0);
+      const copy: AdminCategory = {
+        ...source,
+        id: created.id,
+        name: created.name,
+        slug: created.slug,
+        status: "inactive",
+        courses: 0,
+        enrollments: 0,
+        order: maxOrder + 1,
+        created: new Date().toISOString().slice(0, 10),
+      };
+      return [...prev, copy];
+    });
+  }
 
   function move(id: string, dir: "up" | "down") {
     setItems((prev) => {
@@ -255,12 +283,7 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatCreated(c.created)}</td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-0.5">
-                        <Link href={routes.admin.editCategory(c.id)} title="Edit category" aria-label={`Edit ${c.name}`} className={iconAction}><Pencil className="size-4" aria-hidden="true" /></Link>
-                        <button type="button" disabled title="Duplicating is coming soon" aria-label="Duplicate category (coming soon)" className={iconActionDisabled}><Copy className="size-4" aria-hidden="true" /></button>
-                        <button type="button" disabled title="Deleting is coming soon" aria-label="Delete category (coming soon)" className={iconActionDisabled}><Trash2 className="size-4" aria-hidden="true" /></button>
-                        <button type="button" disabled title="Coming soon" aria-label="More actions (coming soon)" className={iconActionDisabled}><MoreVertical className="size-4" aria-hidden="true" /></button>
-                      </div>
+                      <CategoryRowActions category={c} onDeleted={handleDeleted} onDuplicated={handleDuplicated} />
                     </td>
                   </tr>
                 );
@@ -289,8 +312,60 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
   );
 }
 
-const iconAction = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary";
-const iconActionDisabled = "inline-flex size-8 items-center justify-center rounded-md text-ink-subtle opacity-40 cursor-not-allowed";
+const iconAction = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary disabled:opacity-40";
+const iconActionDanger = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-danger-50 hover:text-danger disabled:opacity-40";
+
+function CategoryRowActions({
+  category,
+  onDeleted,
+  onDuplicated,
+}: {
+  category: AdminCategory;
+  onDeleted: (id: string) => void;
+  onDuplicated: (source: AdminCategory, created: { id: string; name: string; slug: string }) => void;
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  function onDuplicate() {
+    startTransition(async () => {
+      const res = await duplicateCategoryAction(category.id);
+      if (res.ok) onDuplicated(category, { id: res.id, name: res.name, slug: res.slug });
+    });
+  }
+  function onDelete() {
+    startTransition(async () => {
+      const res = await deleteCategoryAction(category.id);
+      if (res.ok) {
+        setConfirmOpen(false);
+        onDeleted(category.id);
+      }
+    });
+  }
+
+  return (
+    <div className="flex items-center gap-0.5">
+      <Link href={routes.admin.editCategory(category.id)} title="Edit category" aria-label={`Edit ${category.name}`} className={iconAction}>
+        <Pencil className="size-4" aria-hidden="true" />
+      </Link>
+      <button type="button" onClick={onDuplicate} disabled={pending} title="Duplicate category" aria-label={`Duplicate ${category.name}`} className={iconAction}>
+        <Copy className="size-4" aria-hidden="true" />
+      </button>
+      <button type="button" onClick={() => setConfirmOpen(true)} disabled={pending} title="Delete category" aria-label={`Delete ${category.name}`} className={iconActionDanger}>
+        <Trash2 className="size-4" aria-hidden="true" />
+      </button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete category?"
+        message={`“${category.name}” will be permanently removed. Courses in it won't be deleted. This can't be undone.`}
+        confirmLabel="Delete category"
+        pending={pending}
+        onConfirm={onDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </div>
+  );
+}
 
 function PagerBtn({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

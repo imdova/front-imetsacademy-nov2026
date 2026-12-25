@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Eye, Pencil } from "lucide-react";
+import { ArrowLeft, Eye, ListTree, Pencil } from "lucide-react";
 import { getCourseBySlug } from "@/lib/dal/courses";
 import { routes } from "@/config/routes";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,12 @@ export default async function AdminCourseDetailPage({
             </Link>
           </Button>
           <CourseDetailActions id={course.id} slug={course.slug} title={course.title} />
+          <Button asChild variant="outline">
+            <Link href={routes.admin.courseCurriculum(course.slug)}>
+              <ListTree className="size-4" aria-hidden="true" />
+              Curriculum
+            </Link>
+          </Button>
           <Button asChild>
             <Link href={routes.admin.editCourse(course.slug)}>
               <Pencil className="size-4" aria-hidden="true" />

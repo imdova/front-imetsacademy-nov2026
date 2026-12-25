@@ -8,15 +8,20 @@ import {
   updateCourse,
   updateCourseSettings,
 } from "@/lib/dal/courses";
+import { saveCourseCurriculum } from "@/lib/dal/curriculum";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
 import { createCourseFormSchema, type CreateCourseForm } from "@/features/courses/wizard-schema";
 import { courseSettingsPatchSchema, type CourseSettingsPatch } from "@/features/courses/schemas";
+import { curriculumSchema, type Curriculum } from "@/features/courses/curriculum-schema";
 
 export type CreateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
 export type UpdateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
 export type DeleteCourseResult = { ok: true } | { ok: false; error: string };
 export type DuplicateCourseResult = { ok: true; slug: string } | { ok: false; error: string };
+export type SaveCurriculumResult =
+  | { ok: true; curriculum: Curriculum }
+  | { ok: false; error: string };
 
 /** Create a course from the admin wizard (re-validates, persists, revalidates). */
 export async function createCourseAction(values: CreateCourseForm): Promise<CreateCourseResult> {
@@ -75,6 +80,27 @@ export async function updateCourseSettingsAction(
   } catch (error) {
     logger.error("Update course settings failed", error);
     return { ok: false, error: "Something went wrong saving. Please try again." };
+  }
+}
+
+/** Save a course's full curriculum (modules, lessons, quizzes) from the editor. */
+export async function saveCurriculumAction(
+  ref: { id: string; slug: string },
+  values: Curriculum,
+): Promise<SaveCurriculumResult> {
+  const parsed = curriculumSchema.safeParse(values);
+  if (!parsed.success) {
+    return { ok: false, error: "Some curriculum fields are invalid. Please review and try again." };
+  }
+  try {
+    const curriculum = await saveCourseCurriculum(ref, parsed.data);
+    revalidatePath(routes.admin.courseDetail(ref.slug));
+    revalidatePath(routes.player.lesson(ref.slug));
+    logger.info("Curriculum saved", { slug: ref.slug, modules: curriculum.modules.length });
+    return { ok: true, curriculum };
+  } catch (error) {
+    logger.error("Save curriculum failed", error);
+    return { ok: false, error: "Something went wrong saving the curriculum. Please try again." };
   }
 }
 

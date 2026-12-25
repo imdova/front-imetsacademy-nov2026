@@ -18,6 +18,7 @@ export const routes = {
     newCourse: "/admin/courses/new",
     courseDetail: (slug: string) => `/admin/courses/${slug}`,
     editCourse: (slug: string) => `/admin/courses/${slug}/edit`,
+    courseCurriculum: (slug: string) => `/admin/courses/${slug}/curriculum`,
     newQuiz: "/admin/courses/quizzes/new",
     assignments: "/admin/courses/assignments",
     categories: "/admin/courses/categories",

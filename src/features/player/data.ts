@@ -5,7 +5,7 @@ import * as playerApi from "@/lib/api/player";
 
 /* Course player data. Mock by default; real backend when DATA_SOURCE=api. */
 
-import { CURRICULUM, type NodeState } from "@/features/player/curriculum";
+import { CURRICULUM, ORDERED_IDS, type NodeState } from "@/features/player/curriculum";
 import type { CurriculumModule } from "@/features/player/curriculum";
 
 export type PlayerCourse = {
@@ -124,6 +124,26 @@ async function getCurrentLessonMock(): Promise<LessonDetail> {
 export async function getCurrentLesson(slug?: string): Promise<LessonDetail> {
   if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.getLesson(slug, "current");
   return getCurrentLessonMock();
+}
+
+/** Result of marking a lesson complete. */
+export type LessonComplete = {
+  progress: number;
+  currentLessonId: string;
+  nextLessonId: string | null;
+  finished: boolean;
+};
+
+/** Mark a lesson complete and advance to the next node (persists in API mode). */
+export async function completeLesson(slug: string, code: string): Promise<LessonComplete> {
+  if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.completeLesson(slug, code);
+  await delay();
+  const completedId = code === "current" ? "2.2" : code;
+  const i = ORDERED_IDS.indexOf(completedId);
+  const hasNext = i >= 0 && i + 1 < ORDERED_IDS.length;
+  const nextId = (hasNext ? ORDERED_IDS[i + 1] : completedId) ?? completedId;
+  const progress = ORDERED_IDS.length ? Math.round(((i + 1) / ORDERED_IDS.length) * 100) : 0;
+  return { progress, currentLessonId: nextId, nextLessonId: hasNext ? nextId : null, finished: progress >= 100 };
 }
 
 const quizSource: Omit<Quiz, "questions"> & { questions: QuizQuestionWithAnswer[] } = {

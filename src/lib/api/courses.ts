@@ -336,32 +336,21 @@ export async function updateCourse(
   ref: { id: string; slug: string },
   input: CreateCourseForm,
 ): Promise<unknown> {
-  const lessonsCount = input.curriculum.reduce((n, m) => n + m.lessons.length, 0);
-  const totalMinutes = input.curriculum.reduce(
-    (n, m) => n + m.lessons.reduce((s, l) => s + l.durationMin, 0),
-    0,
-  );
   // Partial update (PartialType(CreateCourseDto)); slug is intentionally omitted
   // so the course's public URL stays stable when the title changes.
+  //
+  // Curriculum (and the counts derived from it) is deliberately NOT sent here:
+  // it is owned by the dedicated curriculum CMS (PUT /courses/:id/curriculum),
+  // which stores the rich shape (codes, video, resources, quizzes). Sending the
+  // wizard's lossy curriculum on a metadata edit would overwrite that content.
   const body = {
     title: input.title,
     subtitle: input.summary,
     description: input.summary,
     categorySlug: input.categorySlug,
     durationWeeks: input.durationMonths * 4,
-    lessonsCount,
-    hoursCount: Math.max(0, Math.round(totalMinutes / 60)),
     language: input.language,
     thumbnailUrl: input.thumbnail || undefined,
-    curriculum: input.curriculum.map((m) => ({
-      title: m.title,
-      lessons: m.lessons.map((l) => ({
-        title: l.title,
-        duration: minutesToClock(l.durationMin),
-        type: "video" as const,
-        preview: false,
-      })),
-    })),
     status: input.publishOption === "publish-now" ? "published" : "draft",
   };
 

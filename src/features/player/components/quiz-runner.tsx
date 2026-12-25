@@ -13,7 +13,8 @@ import {
 import { routes } from "@/config/routes";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { Quiz } from "@/features/player/data";
+import type { Quiz, QuizResult } from "@/features/player/data";
+import { submitQuizAction } from "@/features/player/actions";
 
 function formatTime(total: number): string {
   const m = Math.floor(total / 60);
@@ -25,40 +26,50 @@ export function QuizRunner({ quiz, slug }: { quiz: Quiz; slug: string }) {
   const total = quiz.questions.length;
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [current, setCurrent] = useState(0);
-  const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(quiz.timeLimitMin * 60);
 
-  const submit = useCallback(() => setSubmitted(true), []);
+  const submit = useCallback(async () => {
+    if (submitting || result) return;
+    setSubmitting(true);
+    try {
+      const payload = Object.entries(answers).map(([qid, key]) => ({ qid, key }));
+      setResult(await submitQuizAction(slug, payload));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [answers, slug, submitting, result]);
 
   useEffect(() => {
-    if (submitted) return;
+    if (result) return;
     const id = setInterval(() => {
       setSecondsLeft((s) => {
         const next = s - 1;
-        if (next <= 0) setSubmitted(true);
+        if (next <= 0) void submit();
         return Math.max(0, next);
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [submitted]);
+  }, [result, submit]);
 
-  const correctCount = useMemo(
-    () => quiz.questions.filter((q) => answers[q.id] === q.correct).length,
-    [answers, quiz.questions],
+  const correctKeyByQid = useMemo(
+    () => new Map((result?.results ?? []).map((r) => [r.qid, r.correctKey])),
+    [result],
   );
-  const score = Math.round((correctCount / total) * 100);
-  const passed = score >= quiz.passingScore;
   const answeredCount = Object.keys(answers).length;
 
   function reset() {
     setAnswers({});
     setCurrent(0);
-    setSubmitted(false);
+    setResult(null);
+    setSubmitting(false);
     setSecondsLeft(quiz.timeLimitMin * 60);
   }
 
   /* ---------- Results ---------- */
-  if (submitted) {
+  if (result) {
+    const { correctCount, score, passed } = result;
     const circumference = 2 * Math.PI * 52;
     return (
       <div className="mx-auto max-w-2xl space-y-6">
@@ -129,7 +140,8 @@ export function QuizRunner({ quiz, slug }: { quiz: Quiz; slug: string }) {
           <h2 className="text-h4 text-ink">Review your answers</h2>
           {quiz.questions.map((q, i) => {
             const chosen = answers[q.id];
-            const isCorrect = chosen === q.correct;
+            const correctKey = correctKeyByQid.get(q.id);
+            const isCorrect = chosen === correctKey;
             return (
               <div key={q.id} className="rounded-xl border border-border bg-surface p-5">
                 <div className="flex items-start gap-3">
@@ -144,7 +156,7 @@ export function QuizRunner({ quiz, slug }: { quiz: Quiz; slug: string }) {
                     </p>
                     <ul className="space-y-2">
                       {q.options.map((o) => {
-                        const isAnswer = o.key === q.correct;
+                        const isAnswer = o.key === correctKey;
                         const isChosen = o.key === chosen;
                         return (
                           <li
@@ -264,7 +276,9 @@ export function QuizRunner({ quiz, slug }: { quiz: Quiz; slug: string }) {
           Previous
         </Button>
         {current === total - 1 ? (
-          <Button onClick={submit}>Submit Quiz</Button>
+          <Button onClick={() => void submit()} disabled={submitting}>
+            {submitting ? "Submitting…" : "Submit Quiz"}
+          </Button>
         ) : (
           <Button onClick={() => setCurrent((c) => Math.min(total - 1, c + 1))}>
             Next

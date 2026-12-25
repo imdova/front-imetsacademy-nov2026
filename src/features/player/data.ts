@@ -38,7 +38,6 @@ export type QuizQuestion = {
   id: string;
   text: string;
   options: { key: string; label: string }[];
-  correct: string;
 };
 
 export type Quiz = {
@@ -48,6 +47,21 @@ export type Quiz = {
   passingScore: number;
   questions: QuizQuestion[];
 };
+
+/** A single submitted answer. */
+export type QuizAnswer = { qid: string; key: string };
+
+/** Server-graded quiz outcome (correct answers revealed only after submit). */
+export type QuizResult = {
+  totalQuestions: number;
+  correctCount: number;
+  score: number;
+  passingScore: number;
+  passed: boolean;
+  results: { qid: string; correct: boolean; correctKey: string }[];
+};
+
+type QuizQuestionWithAnswer = QuizQuestion & { correct: string };
 
 const course: PlayerCourse = {
   slug: "strategic-management",
@@ -112,7 +126,7 @@ export async function getCurrentLesson(slug?: string): Promise<LessonDetail> {
   return getCurrentLessonMock();
 }
 
-const quiz: Quiz = {
+const quizSource: Omit<Quiz, "questions"> & { questions: QuizQuestionWithAnswer[] } = {
   module: "Module 2: Strategic Analysis",
   totalQuestions: 10,
   timeLimitMin: 20,
@@ -231,8 +245,37 @@ const quiz: Quiz = {
   ],
 };
 
+// Public quiz without answers (correct keys stay server-side).
+const quiz: Quiz = {
+  ...quizSource,
+  questions: quizSource.questions.map((q) => ({ id: q.id, text: q.text, options: q.options })),
+};
+
 export async function getQuiz(slug?: string): Promise<Quiz> {
   if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.getQuiz(slug);
   await delay();
   return structuredClone(quiz);
+}
+
+/** Grade quiz answers server-side (real API) or against the mock key. */
+export async function submitQuiz(slug: string, answers: QuizAnswer[]): Promise<QuizResult> {
+  if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.submitQuiz(slug, answers);
+  await delay();
+  const chosen = Object.fromEntries(answers.map((a) => [a.qid, a.key]));
+  const results = quizSource.questions.map((q) => ({
+    qid: q.id,
+    correct: chosen[q.id] === q.correct,
+    correctKey: q.correct,
+  }));
+  const correctCount = results.filter((r) => r.correct).length;
+  const totalQuestions = quizSource.questions.length;
+  const score = totalQuestions ? Math.round((correctCount / totalQuestions) * 100) : 0;
+  return {
+    totalQuestions,
+    correctCount,
+    score,
+    passingScore: quizSource.passingScore,
+    passed: score >= quizSource.passingScore,
+    results,
+  };
 }

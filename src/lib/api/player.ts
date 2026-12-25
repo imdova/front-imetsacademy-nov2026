@@ -1,6 +1,6 @@
 import "server-only";
 import { apiFetch, unwrap } from "@/lib/api/client";
-import type { PlayerCourse, LessonDetail, Quiz } from "@/features/player/data";
+import type { PlayerCourse, LessonDetail, Quiz, QuizAnswer, QuizResult } from "@/features/player/data";
 import type { CurriculumModule } from "@/features/player/curriculum";
 
 /** Course player HTTP adapter (NestJS player module). */
@@ -30,4 +30,13 @@ export async function getLesson(slug: string, code: string): Promise<LessonDetai
 export async function getQuiz(slug: string): Promise<Quiz> {
   const res = await apiFetch(`/player/${slug}/quiz`, { auth: true, next: { tags: ["player"] } });
   return unwrap<Quiz>(res);
+}
+
+export async function submitQuiz(slug: string, answers: QuizAnswer[]): Promise<QuizResult> {
+  const res = await apiFetch(`/player/${slug}/quiz/submit`, {
+    method: "POST",
+    body: { answers },
+    auth: true,
+  });
+  return unwrap<QuizResult>(res);
 }

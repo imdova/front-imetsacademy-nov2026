@@ -69,13 +69,14 @@ Open `https://test.imetsacademy.com`.
 
 ## Updating later
 
+Use the deploy script (pulls `main`, installs, rebuilds, reloads PM2, health-checks):
+
 ```bash
-cd /var/www/imets-web
-git pull
-pnpm install
-pnpm build
-pm2 reload imets-web
+cd /var/www/imets-web && ./deploy.sh
 ```
+
+It always rebuilds, so rerun it after editing `.env.production`.
+Run `./deploy.sh --help` for options.
 
 ## DNS
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { routes } from "@/config/routes";
 import type { AdminCategory } from "@/features/categories/data";
 import { CATEGORY_ICONS, colorTint } from "@/features/categories/icons";
 
@@ -254,7 +256,7 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
                     <td className="px-4 py-3 whitespace-nowrap text-ink-muted">{formatCreated(c.created)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-0.5">
-                        <button type="button" disabled title="Editing is coming soon" aria-label="Edit category (coming soon)" className={iconActionDisabled}><Pencil className="size-4" aria-hidden="true" /></button>
+                        <Link href={routes.admin.editCategory(c.id)} title="Edit category" aria-label={`Edit ${c.name}`} className={iconAction}><Pencil className="size-4" aria-hidden="true" /></Link>
                         <button type="button" disabled title="Duplicating is coming soon" aria-label="Duplicate category (coming soon)" className={iconActionDisabled}><Copy className="size-4" aria-hidden="true" /></button>
                         <button type="button" disabled title="Deleting is coming soon" aria-label="Delete category (coming soon)" className={iconActionDisabled}><Trash2 className="size-4" aria-hidden="true" /></button>
                         <button type="button" disabled title="Coming soon" aria-label="More actions (coming soon)" className={iconActionDisabled}><MoreVertical className="size-4" aria-hidden="true" /></button>
@@ -287,6 +289,7 @@ export function CategoriesTable({ categories }: { categories: AdminCategory[] })
   );
 }
 
+const iconAction = "inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-alt hover:text-primary";
 const iconActionDisabled = "inline-flex size-8 items-center justify-center rounded-md text-ink-subtle opacity-40 cursor-not-allowed";
 
 function PagerBtn({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {

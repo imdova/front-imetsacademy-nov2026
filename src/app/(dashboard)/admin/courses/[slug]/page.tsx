@@ -61,9 +61,11 @@ export default async function AdminCourseDetailPage({
             <Copy className="size-4" aria-hidden="true" />
             Duplicate
           </Button>
-          <Button disabled title="Course editing is coming soon">
-            <Pencil className="size-4" aria-hidden="true" />
-            Edit Course
+          <Button asChild>
+            <Link href={routes.admin.editCourse(course.slug)}>
+              <Pencil className="size-4" aria-hidden="true" />
+              Edit Course
+            </Link>
           </Button>
           <button
             type="button"

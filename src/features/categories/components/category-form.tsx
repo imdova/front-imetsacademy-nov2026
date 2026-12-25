@@ -33,7 +33,18 @@ import {
   colorTint,
 } from "@/features/categories/icons";
 import type { CategoryColorKey, CategoryIconKey } from "@/features/categories/data";
-import { createCategoryAction } from "@/features/categories/actions";
+import { createCategoryAction, updateCategoryAction } from "@/features/categories/actions";
+
+export type CategoryInitial = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  icon: CategoryIconKey;
+  color: CategoryColorKey;
+  order: number;
+  active: boolean;
+};
 
 const ICON_ENTRIES = Object.entries(CATEGORY_ICONS) as [CategoryIconKey, LucideIcon][];
 
@@ -48,28 +59,33 @@ function kebab(s: string): string {
 export function CategoryForm({
   mode,
   parents,
+  initial,
 }: {
   mode: "category" | "subcategory";
   parents: { name: string; slug: string }[];
+  initial?: CategoryInitial;
 }) {
-  const isSub = mode === "subcategory";
+  const isEdit = !!initial;
+  // Editing always runs in top-level "category" layout: the parent picker is
+  // hidden and the existing parent is preserved by the partial update.
+  const isSub = !isEdit && mode === "subcategory";
   const noun = isSub ? "Subcategory" : "Category";
   const uid = useId();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugEdited, setSlugEdited] = useState(false);
-  const [shortDesc, setShortDesc] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(!!initial);
+  const [shortDesc, setShortDesc] = useState(initial?.description ?? "");
   const [fullDesc, setFullDesc] = useState("");
   const [parent, setParent] = useState(isSub ? (parents[0]?.slug ?? "") : "");
-  const [order, setOrder] = useState(1);
-  const [active, setActive] = useState(true);
+  const [order, setOrder] = useState(initial?.order ?? 1);
+  const [active, setActive] = useState(initial?.active ?? true);
   const [showInNav, setShowInNav] = useState(true);
-  const [iconKey, setIconKey] = useState<CategoryIconKey>(ICON_ENTRIES[0]![0]);
-  const [color, setColor] = useState<CategoryColorKey>("navy");
+  const [iconKey, setIconKey] = useState<CategoryIconKey>(initial?.icon ?? ICON_ENTRIES[0]![0]);
+  const [color, setColor] = useState<CategoryColorKey>(initial?.color ?? "navy");
   const [iconTab, setIconTab] = useState<"library" | "upload">("library");
 
   const SelectedIcon = CATEGORY_ICONS[iconKey];
@@ -79,19 +95,31 @@ export function CategoryForm({
     if (!slugEdited) setSlug(kebab(v));
   }
 
-  function handleCreate() {
+  function handleSubmit() {
     setNote(null);
     startTransition(async () => {
-      const res = await createCategoryAction({
-        name,
-        slug,
-        description: shortDesc,
-        icon: iconKey,
-        color,
-        order,
-        active,
-        parent: isSub ? parent : parent || undefined,
-      });
+      const res =
+        isEdit && initial
+          ? await updateCategoryAction({
+              id: initial.id,
+              name,
+              slug,
+              description: shortDesc,
+              icon: iconKey,
+              color,
+              order,
+              active,
+            })
+          : await createCategoryAction({
+              name,
+              slug,
+              description: shortDesc,
+              icon: iconKey,
+              color,
+              order,
+              active,
+              parent: isSub ? parent : parent || undefined,
+            });
       setNote(res);
       if (res.ok) {
         router.push(routes.admin.categories);
@@ -164,7 +192,7 @@ export function CategoryForm({
             {noun} Settings
           </h2>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
-            {!isSub && (
+            {!isSub && !isEdit && (
               <Field label="Parent Category (Optional)" htmlFor={`${uid}-parent2`}>
                 <SelectControl id={`${uid}-parent2`} value={parent} onChange={setParent} icon={Layers}>
                   <option value="">None (Top Level Category)</option>
@@ -284,9 +312,9 @@ export function CategoryForm({
         <Button asChild variant="outline" size="lg">
           <Link href={routes.admin.categories}>Cancel</Link>
         </Button>
-        <Button size="lg" onClick={handleCreate} disabled={pending}>
+        <Button size="lg" onClick={handleSubmit} disabled={pending}>
           <Plus className="size-5" aria-hidden="true" />
-          {pending ? "Saving…" : `Create ${noun}`}
+          {pending ? "Saving…" : isEdit ? "Save Changes" : `Create ${noun}`}
         </Button>
       </div>
     </div>

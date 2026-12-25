@@ -59,3 +59,15 @@ export async function createCourse(input: CreateCourseForm) {
   const raw = await adapter.createCourse(data);
   return courseWithRelationsSchema.parse(raw);
 }
+
+/**
+ * Updates the wizard-covered fields of an existing course, merging over the
+ * stored record so fields the wizard doesn't manage (price, description,
+ * instructor, benefits) are preserved. `ref` carries both id and slug so the
+ * mock adapter can match by slug and the API adapter can PATCH by id.
+ */
+export async function updateCourse(ref: { id: string; slug: string }, input: CreateCourseForm) {
+  const data = createCourseFormSchema.parse(input);
+  const raw = await adapter.updateCourse(ref, data);
+  return courseWithRelationsSchema.parse(raw);
+}

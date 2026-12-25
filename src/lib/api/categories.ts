@@ -40,3 +40,14 @@ export async function create(body: CreateCategoryBody): Promise<ApiCategory> {
   const res = await apiFetch("/categories", { method: "POST", body, auth: true });
   return unwrap<ApiCategory>(res);
 }
+
+export type UpdateCategoryBody = Partial<Omit<CreateCategoryBody, "parent">>;
+
+export async function update(id: string, body: UpdateCategoryBody): Promise<ApiCategory> {
+  const res = await apiFetch(`/categories/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body,
+    auth: true,
+  });
+  return unwrap<ApiCategory>(res);
+}

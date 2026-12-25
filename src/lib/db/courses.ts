@@ -807,3 +807,44 @@ export async function createCourse(input: CreateCourseForm): Promise<CourseWithR
   courses.unshift(course);
   return structuredClone(withRelations(course));
 }
+
+/**
+ * Updates an existing course from the wizard, merging over the stored record so
+ * fields the wizard doesn't manage (price, description, instructor, benefits,
+ * ratings) are preserved. Slug and id are kept stable. Persists in memory only.
+ */
+export async function updateCourse(
+  ref: { id: string; slug: string },
+  input: CreateCourseForm,
+): Promise<CourseWithRelations> {
+  await delay();
+  const idx = courses.findIndex((c) => c.slug === ref.slug || c.id === ref.id);
+  if (idx === -1) throw new NotFoundError(`Course not found: ${ref.slug}`);
+  const existing = courses[idx]!;
+
+  const curriculum: CourseModule[] = input.curriculum.map((m, mi) => ({
+    title: m.title,
+    lessons: m.lessons.map((l, li) => ({
+      code: `${mi + 1}.${li + 1}`,
+      title: l.title,
+      durationMin: l.durationMin,
+    })),
+  }));
+
+  const updated: Course = {
+    ...existing,
+    title: input.title,
+    summary: input.summary,
+    programType: PROGRAM_BY_TYPE[input.courseType],
+    categorySlug: input.categorySlug,
+    durationMonths: input.durationMonths,
+    sessions: input.sessions,
+    learningMode: input.learningMode,
+    language: input.language,
+    status: STATUS_BY_PUBLISH[input.publishOption],
+    curriculum,
+  };
+
+  courses[idx] = updated;
+  return structuredClone(withRelations(updated));
+}

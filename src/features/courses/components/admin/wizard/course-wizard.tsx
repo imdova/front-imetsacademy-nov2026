@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, FilePlus2, FileText, Layers, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, FilePlus2, FileText, Layers, Rocket, Save } from "lucide-react";
 import { routes } from "@/config/routes";
 import { Button } from "@/components/ui/button";
 import { AdminPageHeader } from "@/components/shared/admin-page-header";
@@ -13,7 +13,7 @@ import {
   STEP_FIELDS,
   type CreateCourseForm,
 } from "@/features/courses/wizard-schema";
-import { createCourseAction } from "@/features/courses/admin-actions";
+import { createCourseAction, updateCourseAction } from "@/features/courses/admin-actions";
 import { WizardStepper } from "@/features/courses/components/admin/wizard/wizard-stepper";
 import { StepInformation } from "@/features/courses/components/admin/wizard/step-information";
 import { CurriculumBuilder } from "@/features/courses/components/admin/wizard/curriculum-builder";
@@ -41,15 +41,26 @@ const DEFAULTS: CreateCourseForm = {
   publishOption: "publish-now",
 };
 
-export function CourseWizard({ categories }: { categories: { slug: string; name: string }[] }) {
+export function CourseWizard({
+  categories,
+  mode = "create",
+  initialValues,
+  courseRef,
+}: {
+  categories: { slug: string; name: string }[];
+  mode?: "create" | "edit";
+  initialValues?: CreateCourseForm;
+  courseRef?: { id: string; slug: string };
+}) {
   const router = useRouter();
+  const isEdit = mode === "edit";
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const form = useForm<CreateCourseForm>({
     resolver: zodResolver(createCourseFormSchema),
-    defaultValues: DEFAULTS,
+    defaultValues: initialValues ?? DEFAULTS,
     mode: "onBlur",
   });
 
@@ -68,9 +79,16 @@ export function CourseWizard({ categories }: { categories: { slug: string; name:
           ? { ...values, publishOption: "draft" }
           : values;
         startTransition(async () => {
-          const res = await createCourseAction(payload);
-          if (res.ok) router.push(routes.admin.courses);
-          else setError(res.error);
+          const res =
+            isEdit && courseRef
+              ? await updateCourseAction(courseRef, payload)
+              : await createCourseAction(payload);
+          if (res.ok) {
+            router.push(isEdit ? routes.admin.courseDetail(res.slug) : routes.admin.courses);
+            router.refresh();
+          } else {
+            setError(res.error);
+          }
         });
       },
       () => setError("Please complete the required fields in each step before continuing."),
@@ -81,12 +99,21 @@ export function CourseWizard({ categories }: { categories: { slug: string; name:
     <FormProvider {...form}>
       <div className="space-y-6 p-4 md:p-6 lg:p-8">
         <AdminPageHeader
-          title="Add New Course"
-          description="Create a professional course in just 3 simple steps."
+          title={isEdit ? "Edit Course" : "Add New Course"}
+          description={
+            isEdit
+              ? "Update the course details, curriculum, and publication status."
+              : "Create a professional course in just 3 simple steps."
+          }
           breadcrumbs={[
             { label: "Dashboard", href: routes.admin.dashboard },
             { label: "Courses", href: routes.admin.courses },
-            { label: "Add New Course" },
+            ...(isEdit && courseRef
+              ? [
+                  { label: "Course Details", href: routes.admin.courseDetail(courseRef.slug) },
+                  { label: "Edit" },
+                ]
+              : [{ label: "Add New Course" }]),
           ]}
           icon={
             <span className="flex size-11 items-center justify-center rounded-lg bg-accent-50 text-accent-strong">
@@ -144,6 +171,11 @@ export function CourseWizard({ categories }: { categories: { slug: string; name:
               <Button onClick={goNext} disabled={pending}>
                 {step === 0 ? "Next: Course Content" : "Next: Review & Publish"}
                 <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+            ) : isEdit ? (
+              <Button onClick={() => submit(false)} disabled={pending}>
+                <Save className="size-4" aria-hidden="true" />
+                {pending ? "Saving…" : "Save Changes"}
               </Button>
             ) : (
               <Button onClick={() => submit(false)} disabled={pending}>

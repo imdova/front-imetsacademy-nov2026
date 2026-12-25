@@ -54,3 +54,43 @@ export async function createCategoryAction(input: CreateCategoryInput): Promise<
     return { ok: false, message: errorMessage(e, "Could not save the category.") };
   }
 }
+
+export type UpdateCategoryInput = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  icon: string;
+  color: string;
+  order: number;
+  active: boolean;
+};
+
+/**
+ * Updates an existing category (admin-only). `parent` is intentionally not sent,
+ * so a category's place in the hierarchy is preserved by the partial update.
+ */
+export async function updateCategoryAction(input: UpdateCategoryInput): Promise<CategoryActionResult> {
+  if (!input.id) return { ok: false, message: "Missing category id." };
+  if (!input.name.trim() || !input.slug.trim()) {
+    return { ok: false, message: "Name and slug are required." };
+  }
+  if (serverEnv.DATA_SOURCE !== "api") {
+    return { ok: true, message: "UI preview — set DATA_SOURCE=api (and sign in as admin) to save." };
+  }
+  try {
+    await api.update(input.id, {
+      name: input.name.trim(),
+      slug: input.slug.trim(),
+      description: input.description.trim(),
+      icon: input.icon,
+      color: input.color,
+      order: input.order,
+      active: input.active,
+    });
+    updateTag("categories");
+    return { ok: true, message: "Category updated." };
+  } catch (e) {
+    return { ok: false, message: errorMessage(e, "Could not save the category.") };
+  }
+}

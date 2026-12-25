@@ -23,6 +23,26 @@ const settingsPatchSchema = z.object({
   defaultCurrency: z.string().trim().min(1),
   defaultTimeZone: z.string().trim().min(1),
   dateFormat: z.string().trim().min(1),
+  // Notifications
+  notifyNewEnrollment: z.boolean(),
+  notifyNewReview: z.boolean(),
+  notifyPaymentReceived: z.boolean(),
+  notifyWeeklyDigest: z.boolean(),
+  // Course settings
+  coursesRequireApproval: z.boolean(),
+  allowCourseReviews: z.boolean(),
+  autoEnrollOnPurchase: z.boolean(),
+  defaultCourseLevel: z.string().trim().min(1),
+  // Enrollment & access
+  allowSelfEnrollment: z.boolean(),
+  enrollmentRequiresApproval: z.boolean(),
+  dripContent: z.boolean(),
+  maxActiveCourses: z.number().int().min(0).max(999),
+  // SEO & analytics
+  metaTitle: z.string().trim().max(160),
+  metaDescription: z.string().trim().max(320),
+  googleAnalyticsId: z.string().trim().max(40),
+  enableSitemap: z.boolean(),
 });
 
 /** Persist the general platform settings. */

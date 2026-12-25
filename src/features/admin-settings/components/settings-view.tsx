@@ -75,6 +75,12 @@ export function SettingsView({ settings }: { settings: PlatformSettings }) {
   const [form, setForm] = useState<PlatformSettings>(settings);
   const [saving, startSave] = useTransition();
 
+  function set<K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  const canSave = IMPLEMENTED.has(section);
+
   function save() {
     startSave(async () => {
       const res = await updatePlatformSettingsAction(form);
@@ -121,13 +127,11 @@ export function SettingsView({ settings }: { settings: PlatformSettings }) {
             <div>
               <h2 className="text-h3 text-ink">{current.label}</h2>
               <p className="text-body-sm text-ink-muted">
-                {section === "general"
-                  ? "Configure the core settings of your IMETS Academy platform."
-                  : `Manage your ${current.label.toLowerCase()}.`}
+                {SECTION_HINT[section] ?? `Manage your ${current.label.toLowerCase()}.`}
               </p>
             </div>
           </div>
-          {section === "general" && (
+          {canSave && (
             <Button className="shrink-0" onClick={save} disabled={saving}>
               <Save className="size-4" aria-hidden="true" />
               {saving ? "Saving…" : "Save Changes"}
@@ -135,27 +139,57 @@ export function SettingsView({ settings }: { settings: PlatformSettings }) {
           )}
         </div>
 
-        {section === "general" ? (
-          <GeneralSettings form={form} setForm={setForm} />
-        ) : (
-          <Placeholder label={current.label} Icon={current.icon} />
-        )}
+        <SectionContent section={section} current={current} form={form} set={set} />
       </div>
     </div>
   );
 }
 
-function GeneralSettings({
-  form,
-  setForm,
-}: {
-  form: PlatformSettings;
-  setForm: React.Dispatch<React.SetStateAction<PlatformSettings>>;
-}) {
-  function set<K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
+/** Sections with a real, persisted form. The rest render a placeholder. */
+const IMPLEMENTED = new Set<SectionKey>([
+  "general",
+  "notifications",
+  "course-settings",
+  "enrollment",
+  "seo",
+]);
 
+const SECTION_HINT: Partial<Record<SectionKey, string>> = {
+  general: "Configure the core settings of your IMETS Academy platform.",
+  notifications: "Choose which events send email notifications to admins.",
+  "course-settings": "Defaults and rules applied to courses across the catalog.",
+  enrollment: "Control how learners enroll in and access courses.",
+  seo: "Search-engine metadata and analytics for the public site.",
+};
+
+type SectionProps = {
+  form: PlatformSettings;
+  set: <K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) => void;
+};
+
+function SectionContent({
+  section,
+  current,
+  form,
+  set,
+}: SectionProps & { section: SectionKey; current: (typeof SECTIONS)[number] }) {
+  switch (section) {
+    case "general":
+      return <GeneralSettings form={form} set={set} />;
+    case "notifications":
+      return <NotificationSettings form={form} set={set} />;
+    case "course-settings":
+      return <CourseSettings form={form} set={set} />;
+    case "enrollment":
+      return <EnrollmentSettings form={form} set={set} />;
+    case "seo":
+      return <SeoSettings form={form} set={set} />;
+    default:
+      return <Placeholder label={current.label} Icon={current.icon} />;
+  }
+}
+
+function GeneralSettings({ form, set }: SectionProps) {
   return (
     <div className="mt-6 space-y-6">
       {/* Platform Information */}
@@ -240,6 +274,133 @@ function GeneralSettings({
         <QuickCard icon={CreditCard} title="Payment Gateways" desc="Set up and manage payment methods (Stripe, PayPal, etc.)." />
         <QuickCard icon={Code2} title="Integrations" desc="Connect with third-party tools (Zoom, Google, etc.)." />
       </div>
+    </div>
+  );
+}
+
+function NotificationSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Bell className="size-5 text-primary" aria-hidden="true" />
+          Admin Email Notifications
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Users} title="New Enrollment" hint="Email admins when a learner enrolls in a course." checked={form.notifyNewEnrollment} onChange={(v) => set("notifyNewEnrollment", v)} />
+          <PrefRow icon={Award} title="New Course Review" hint="Email admins when a learner leaves a review." checked={form.notifyNewReview} onChange={(v) => set("notifyNewReview", v)} />
+          <PrefRow icon={CreditCard} title="Payment Received" hint="Email admins when a payment succeeds." checked={form.notifyPaymentReceived} onChange={(v) => set("notifyPaymentReceived", v)} />
+          <PrefRow icon={Mail} title="Weekly Digest" hint="Send a weekly summary of platform activity." checked={form.notifyWeeklyDigest} onChange={(v) => set("notifyWeeklyDigest", v)} />
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function CourseSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Layers className="size-5 text-primary" aria-hidden="true" />
+          Catalog Rules
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Lock} title="Require Approval Before Publish" hint="New courses need admin approval before going live." checked={form.coursesRequireApproval} onChange={(v) => set("coursesRequireApproval", v)} />
+          <PrefRow icon={Award} title="Allow Course Reviews" hint="Let learners rate and review courses." checked={form.allowCourseReviews} onChange={(v) => set("allowCourseReviews", v)} />
+          <PrefRow icon={Users} title="Auto-Enroll on Purchase" hint="Enroll learners automatically after a successful payment." checked={form.autoEnrollOnPurchase} onChange={(v) => set("autoEnrollOnPurchase", v)} />
+        </ul>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Settings className="size-5 text-primary" aria-hidden="true" />
+          Defaults
+        </h3>
+        <div className="mt-4">
+          <SelectRow icon={Layers} label="Default Course Level" value={form.defaultCourseLevel} onChange={(v) => set("defaultCourseLevel", v)} options={["Beginner", "Intermediate", "Advanced", "All Levels"]} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function EnrollmentSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Lock className="size-5 text-primary" aria-hidden="true" />
+          Access Rules
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Users} title="Allow Self-Enrollment" hint="Learners can enroll themselves in open courses." checked={form.allowSelfEnrollment} onChange={(v) => set("allowSelfEnrollment", v)} />
+          <PrefRow icon={Lock} title="Enrollment Requires Approval" hint="Admins must approve each enrollment request." checked={form.enrollmentRequiresApproval} onChange={(v) => set("enrollmentRequiresApproval", v)} />
+          <PrefRow icon={Clock} title="Drip Content" hint="Release course content gradually over time." checked={form.dripContent} onChange={(v) => set("dripContent", v)} />
+        </ul>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Layers className="size-5 text-primary" aria-hidden="true" />
+          Limits
+        </h3>
+        <div className="mt-4 max-w-xs">
+          <Field label="Max Active Courses per Learner">
+            <input
+              type="number"
+              min={0}
+              value={form.maxActiveCourses}
+              onChange={(e) => set("maxActiveCourses", Math.max(0, Number(e.target.value) || 0))}
+              className={inputCls}
+            />
+            <p className="mt-1 text-caption text-ink-subtle">0 means unlimited.</p>
+          </Field>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function SeoSettings({ form, set }: SectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <BarChart3 className="size-5 text-primary" aria-hidden="true" />
+          Search Metadata
+        </h3>
+        <div className="mt-4 space-y-5">
+          <Field label="Meta Title">
+            <input value={form.metaTitle} onChange={(e) => set("metaTitle", e.target.value)} maxLength={160} className={inputCls} />
+            <p className="mt-1 text-caption text-ink-subtle">{form.metaTitle.length}/160 characters</p>
+          </Field>
+          <Field label="Meta Description">
+            <textarea
+              value={form.metaDescription}
+              onChange={(e) => set("metaDescription", e.target.value)}
+              maxLength={320}
+              rows={3}
+              className={cn(inputCls, "h-auto py-3 leading-relaxed")}
+            />
+            <p className="mt-1 text-caption text-ink-subtle">{form.metaDescription.length}/320 characters</p>
+          </Field>
+        </div>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Code2 className="size-5 text-primary" aria-hidden="true" />
+          Analytics
+        </h3>
+        <div className="mt-4 space-y-5">
+          <div className="max-w-sm">
+            <Field label="Google Analytics ID">
+              <input value={form.googleAnalyticsId} onChange={(e) => set("googleAnalyticsId", e.target.value)} placeholder="G-XXXXXXXXXX" className={inputCls} />
+            </Field>
+          </div>
+          <ul>
+            <PrefRow icon={Globe} title="Enable Sitemap" hint="Generate a sitemap.xml for search engines." checked={form.enableSitemap} onChange={(v) => set("enableSitemap", v)} />
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }

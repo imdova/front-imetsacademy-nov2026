@@ -1,7 +1,10 @@
 import "server-only";
 import { delay } from "@/lib/delay";
+import { serverEnv } from "@/lib/env.server";
+import * as learnersApi from "@/lib/api/learners";
+import type { ApiLearner } from "@/lib/api/learners";
 
-/* Admin → Students (learners) mock data (UI preview; replaced by the backend). */
+/* Admin → Students (learners). Mock by default; real backend when DATA_SOURCE=api. */
 
 export type LearnerStatus = "active" | "completed" | "inactive";
 
@@ -126,7 +129,62 @@ const stats: LearnerStats = {
   })(),
 };
 
+/** Humanize an ISO timestamp into a relative "x ago" label. */
+function relativeTime(iso: string | null): string {
+  if (!iso) return "—";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "—";
+  const secs = Math.max(0, Math.round((Date.now() - then) / 1000));
+  if (secs < 60) return "just now";
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  const months = Math.round(days / 30);
+  return `${months} month${months === 1 ? "" : "s"} ago`;
+}
+
+function toLearner(api: ApiLearner): Learner {
+  return {
+    id: api.id,
+    name: api.name,
+    email: api.email,
+    initials: initials(api.name),
+    enrollments: api.enrollments,
+    progress: api.progress,
+    status: api.status,
+    joined: api.joined ? api.joined.slice(0, 10) : "",
+    lastActivity: relativeTime(api.lastActivityAt),
+  };
+}
+
+function computeStats(items: Learner[]): LearnerStats {
+  const latest = items.reduce((m, l) => Math.max(m, new Date(l.joined).getTime() || 0), 0);
+  const ref = latest ? new Date(latest) : null;
+  return {
+    total: items.length,
+    active: items.filter((l) => l.status === "active").length,
+    completedCourses: items
+      .filter((l) => l.status === "completed")
+      .reduce((n, l) => n + l.enrollments, 0),
+    newThisMonth: ref
+      ? items.filter((l) => {
+          const j = new Date(l.joined);
+          return (
+            j.getUTCFullYear() === ref.getUTCFullYear() && j.getUTCMonth() === ref.getUTCMonth()
+          );
+        }).length
+      : 0,
+  };
+}
+
 export async function getLearners(): Promise<{ items: Learner[]; stats: LearnerStats }> {
+  if (serverEnv.DATA_SOURCE === "api") {
+    const items = (await learnersApi.listLearners()).map(toLearner);
+    return { items, stats: computeStats(items) };
+  }
   await delay();
   return structuredClone({ items: learners, stats });
 }

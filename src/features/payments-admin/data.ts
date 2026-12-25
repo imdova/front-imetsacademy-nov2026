@@ -1,7 +1,10 @@
 import "server-only";
 import { delay } from "@/lib/delay";
+import { serverEnv } from "@/lib/env.server";
+import * as paymentsApi from "@/lib/api/payments";
+import type { ApiPayment } from "@/lib/api/payments";
 
-/* Admin → Payments & Transactions mock data (UI preview; replaced by backend). */
+/* Admin → Payments & Transactions. Mock by default; real backend when DATA_SOURCE=api. */
 
 export type PaymentMethodKind = "credit" | "paypal" | "bank";
 export type TxnStatus = "successful" | "pending" | "refunded";
@@ -114,12 +117,67 @@ function deriveMethodShares(txns: AdminTransaction[]): MethodShare[] {
 const revenueTrend: RevenuePoint[] = deriveRevenueTrend(transactions);
 const paymentMethods: MethodShare[] = deriveMethodShares(transactions);
 
+const COURSE_TINTS: CourseTint[] = ["blue", "teal", "violet", "warm"];
+
+function tintFor(course: string): CourseTint {
+  let hash = 0;
+  for (let i = 0; i < course.length; i += 1) hash = (hash * 31 + course.charCodeAt(i)) >>> 0;
+  return COURSE_TINTS[hash % COURSE_TINTS.length]!;
+}
+
+const STATUS_MAP: Record<ApiPayment["status"], TxnStatus> = {
+  Paid: "successful",
+  Pending: "pending",
+  Refunded: "refunded",
+};
+
+/** Map a backend payment record into the admin transaction shape. */
+function toAdminTransaction(p: ApiPayment): AdminTransaction {
+  const user = typeof p.userId === "object" && p.userId ? p.userId : null;
+  const name = user?.name ?? "Unknown";
+  return {
+    id: p.reference,
+    student: { name, email: user?.email ?? "", initials: initials(name) },
+    course: p.item,
+    courseTint: tintFor(p.item),
+    amount: p.amount,
+    method: p.method ?? "credit",
+    status: STATUS_MAP[p.status] ?? "pending",
+    date: p.paidAt ?? "",
+  };
+}
+
+function computeStats(txns: AdminTransaction[]): PaymentStats {
+  const successful = txns.filter((t) => t.status === "successful");
+  const refunds = txns.filter((t) => t.status === "refunded");
+  const totalRevenue = successful.reduce((n, t) => n + t.amount, 0);
+  return {
+    totalRevenue,
+    successfulPayments: totalRevenue,
+    refunds: refunds.reduce((n, t) => n + t.amount, 0),
+    totalTransactions: txns.length,
+    revenueTrend: "",
+    successTrend: "",
+    refundsTrend: "",
+    transactionsTrend: "",
+  };
+}
+
 export async function getAdminPayments(): Promise<{
   transactions: AdminTransaction[];
   stats: PaymentStats;
   revenueTrend: RevenuePoint[];
   paymentMethods: MethodShare[];
 }> {
+  if (serverEnv.DATA_SOURCE === "api") {
+    const txns = (await paymentsApi.listAllPayments()).map(toAdminTransaction);
+    return {
+      transactions: txns,
+      stats: computeStats(txns),
+      revenueTrend: deriveRevenueTrend(txns),
+      paymentMethods: deriveMethodShares(txns),
+    };
+  }
   await delay();
   return structuredClone({ transactions, stats, revenueTrend, paymentMethods });
 }

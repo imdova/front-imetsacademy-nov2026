@@ -1,9 +1,12 @@
 import "server-only";
 import { delay } from "@/lib/delay";
+import { serverEnv } from "@/lib/env.server";
+import * as playerApi from "@/lib/api/player";
 
-/* Course player mock data (UI preview; a real player connects to the backend). */
+/* Course player data. Mock by default; real backend when DATA_SOURCE=api. */
 
-import type { NodeState } from "@/features/player/curriculum";
+import { CURRICULUM, type NodeState } from "@/features/player/curriculum";
+import type { CurriculumModule } from "@/features/player/curriculum";
 
 export type PlayerCourse = {
   slug: string;
@@ -55,12 +58,22 @@ const course: PlayerCourse = {
   progress: 60,
 };
 
-export async function getPlayerCourse(): Promise<PlayerCourse> {
+export async function getPlayerCourse(slug?: string): Promise<PlayerCourse> {
+  if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.getPlayerCourse(slug);
   await delay();
   return structuredClone(course);
 }
 
-export async function getCurrentLesson(): Promise<LessonDetail> {
+export type Curriculum = { modules: CurriculumModule[]; currentId: string };
+
+/** Curriculum + current node for the player sidebar. */
+export async function getCurriculum(slug?: string): Promise<Curriculum> {
+  if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.getCurriculum(slug);
+  await delay();
+  return structuredClone({ modules: CURRICULUM, currentId: "2.2" });
+}
+
+async function getCurrentLessonMock(): Promise<LessonDetail> {
   await delay();
   const detail: LessonDetail = {
     id: "2.2",
@@ -92,6 +105,11 @@ export async function getCurrentLesson(): Promise<LessonDetail> {
     ],
   };
   return structuredClone(detail);
+}
+
+export async function getCurrentLesson(slug?: string): Promise<LessonDetail> {
+  if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.getLesson(slug, "current");
+  return getCurrentLessonMock();
 }
 
 const quiz: Quiz = {
@@ -213,7 +231,8 @@ const quiz: Quiz = {
   ],
 };
 
-export async function getQuiz(): Promise<Quiz> {
+export async function getQuiz(slug?: string): Promise<Quiz> {
+  if (serverEnv.DATA_SOURCE === "api" && slug) return playerApi.getQuiz(slug);
   await delay();
   return structuredClone(quiz);
 }

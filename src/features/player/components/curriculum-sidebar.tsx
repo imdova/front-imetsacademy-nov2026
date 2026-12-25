@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import { routes } from "@/config/routes";
 import {
-  CURRICULUM,
   nodeState,
+  orderedIdsOf,
   type CurriculumModule,
   type NodeState,
 } from "@/features/player/curriculum";
@@ -41,15 +41,17 @@ function ModuleBlock({
   module,
   currentId,
   slug,
+  ordered,
 }: {
   module: CurriculumModule;
   currentId: string;
   slug: string;
+  ordered: string[];
 }) {
   const hasCurrent = module.nodes.some((n) => n.id === currentId);
   const [open, setOpen] = useState(hasCurrent);
   const completed = module.nodes.filter(
-    (n) => n.kind === "lesson" && nodeState(n.id, currentId) === "done",
+    (n) => n.kind === "lesson" && nodeState(n.id, currentId, ordered) === "done",
   ).length;
 
   return (
@@ -74,7 +76,7 @@ function ModuleBlock({
       {open && (
         <ul className="mt-1 space-y-0.5 ps-2">
           {module.nodes.map((node) => {
-            const state = nodeState(node.id, currentId);
+            const state = nodeState(node.id, currentId, ordered);
             const href = node.kind === "quiz" ? routes.player.quiz(slug) : routes.player.lesson(slug);
             return (
               <li key={node.id}>
@@ -101,9 +103,25 @@ function ModuleBlock({
   );
 }
 
-export function CurriculumSidebarContent({ slug }: { slug: string }) {
+export function CurriculumSidebarContent({
+  slug,
+  modules,
+  currentId: currentIdProp,
+}: {
+  slug: string;
+  modules: CurriculumModule[];
+  currentId: string;
+}) {
   const pathname = usePathname();
-  const currentId = pathname.endsWith("/quiz") ? "quiz-m2" : "2.2";
+  const ordered = orderedIdsOf(modules);
+  // On the quiz page, highlight the first quiz node; otherwise the active lesson.
+  const firstQuizId = modules.flatMap((m) => m.nodes).find((n) => n.kind === "quiz")?.id;
+  const currentId = pathname.endsWith("/quiz") && firstQuizId ? firstQuizId : currentIdProp;
+
+  const lessonCount = modules.reduce(
+    (n, m) => n + m.nodes.filter((x) => x.kind === "lesson").length,
+    0,
+  );
 
   return (
     <div className="flex h-full flex-col gap-2 overflow-y-auto border-e border-border bg-surface p-4">
@@ -111,13 +129,15 @@ export function CurriculumSidebarContent({ slug }: { slug: string }) {
         <ClipboardList className="size-5 text-primary" aria-hidden="true" />
         <div className="flex-1">
           <p className="text-body-sm font-bold text-ink">Course Curriculum</p>
-          <p className="text-caption text-ink-subtle">6 Modules · 24 Lessons</p>
+          <p className="text-caption text-ink-subtle">
+            {modules.length} Modules · {lessonCount} Lessons
+          </p>
         </div>
       </div>
 
       <div className="space-y-1">
-        {CURRICULUM.map((m) => (
-          <ModuleBlock key={m.id} module={m} currentId={currentId} slug={slug} />
+        {modules.map((m) => (
+          <ModuleBlock key={m.id} module={m} currentId={currentId} slug={slug} ordered={ordered} />
         ))}
       </div>
 
@@ -133,10 +153,18 @@ export function CurriculumSidebarContent({ slug }: { slug: string }) {
   );
 }
 
-export function CurriculumSidebar({ slug }: { slug: string }) {
+export function CurriculumSidebar({
+  slug,
+  modules,
+  currentId,
+}: {
+  slug: string;
+  modules: CurriculumModule[];
+  currentId: string;
+}) {
   return (
     <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[320px] shrink-0 lg:block">
-      <CurriculumSidebarContent slug={slug} />
+      <CurriculumSidebarContent slug={slug} modules={modules} currentId={currentId} />
     </aside>
   );
 }

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Lesson" };
 
 export default async function LessonPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const lesson = await getCurrentLesson();
+  const lesson = await getCurrentLesson(slug);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6 lg:p-8">

@@ -3,10 +3,19 @@ import { Bell, ChevronLeft, CircleHelp } from "lucide-react";
 import { routes } from "@/config/routes";
 import { Avatar } from "@/components/shared/avatar";
 import type { PlayerCourse } from "@/features/player/data";
+import type { CurriculumModule } from "@/features/player/curriculum";
 import { CurriculumMobile } from "@/features/player/components/curriculum-mobile";
 
 /** Course player top bar: exit, course title + meta, progress, actions. */
-export function PlayerHeader({ course }: { course: PlayerCourse }) {
+export function PlayerHeader({
+  course,
+  modules,
+  currentId,
+}: {
+  course: PlayerCourse;
+  modules: CurriculumModule[];
+  currentId: string;
+}) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
       <Link
@@ -40,7 +49,7 @@ export function PlayerHeader({ course }: { course: PlayerCourse }) {
       </div>
 
       <div className="flex items-center gap-1.5">
-        <CurriculumMobile slug={course.slug} />
+        <CurriculumMobile slug={course.slug} modules={modules} currentId={currentId} />
         <Link
           href={routes.student.help}
           aria-label="Help"

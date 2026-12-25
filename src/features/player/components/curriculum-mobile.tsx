@@ -4,9 +4,18 @@ import { useState } from "react";
 import { ListTree } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CurriculumSidebarContent } from "@/features/player/components/curriculum-sidebar";
+import type { CurriculumModule } from "@/features/player/curriculum";
 
 /** Mobile trigger that opens the curriculum in a drawer (hidden on desktop). */
-export function CurriculumMobile({ slug }: { slug: string }) {
+export function CurriculumMobile({
+  slug,
+  modules,
+  currentId,
+}: {
+  slug: string;
+  modules: CurriculumModule[];
+  currentId: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -21,7 +30,7 @@ export function CurriculumMobile({ slug }: { slug: string }) {
       </SheetTrigger>
       <SheetContent side="start" className="w-[320px] p-0">
         <SheetTitle className="sr-only">Course curriculum</SheetTitle>
-        <CurriculumSidebarContent slug={slug} />
+        <CurriculumSidebarContent slug={slug} modules={modules} currentId={currentId} />
       </SheetContent>
     </Sheet>
   );

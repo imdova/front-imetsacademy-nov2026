@@ -86,9 +86,18 @@ export const CURRICULUM: CurriculumModule[] = [
 
 export const ORDERED_IDS: string[] = CURRICULUM.flatMap((m) => m.nodes.map((n) => n.id));
 
-export function nodeState(nodeId: string, currentId: string): NodeState {
-  const i = ORDERED_IDS.indexOf(nodeId);
-  const c = ORDERED_IDS.indexOf(currentId);
+/** Ordered node ids across a set of modules (for state math). */
+export function orderedIdsOf(modules: CurriculumModule[]): string[] {
+  return modules.flatMap((m) => m.nodes.map((n) => n.id));
+}
+
+export function nodeState(
+  nodeId: string,
+  currentId: string,
+  ordered: string[] = ORDERED_IDS,
+): NodeState {
+  const i = ordered.indexOf(nodeId);
+  const c = ordered.indexOf(currentId);
   if (i === c) return "current";
   if (c !== -1 && i < c) return "done";
   return "todo";

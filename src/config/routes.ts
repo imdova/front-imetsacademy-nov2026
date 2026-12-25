@@ -61,6 +61,7 @@ export const routes = {
     home: "/instructor",
     profile: "/instructor/profile",
     courses: "/instructor/courses",
+    courseCurriculum: (slug: string) => `/instructor/courses/${slug}/curriculum`,
     quizzes: "/instructor/quizzes",
     newQuiz: "/instructor/quizzes/new",
     assignments: "/instructor/assignments",

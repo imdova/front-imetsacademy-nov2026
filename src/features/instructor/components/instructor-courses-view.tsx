@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   BarChart3,
   ChevronDown,
@@ -23,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
 
 type CourseTab = "content" | "students" | "quizzes" | "assignments" | "results" | "communication";
@@ -36,12 +38,19 @@ const COURSE_TABS: { key: CourseTab; label: string; icon: LucideIcon }[] = [
 ];
 
 type ListTab = "all" | "active" | "archived";
-type CourseItem = { id: string; title: string; status: "Active" | "Archived"; students: number; modules: number };
+type CourseItem = {
+  id: string;
+  slug: string;
+  title: string;
+  status: "Active" | "Archived";
+  students: number;
+  modules: number;
+};
 const COURSES: CourseItem[] = [
-  { id: "c1", title: "Strategic Management", status: "Active", students: 1248, modules: 8 },
-  { id: "c2", title: "Business Operations & Management", status: "Active", students: 842, modules: 6 },
-  { id: "c3", title: "Leadership & Team Management", status: "Active", students: 693, modules: 5 },
-  { id: "c4", title: "Business Analytics", status: "Archived", students: 310, modules: 7 },
+  { id: "c1", slug: "strategic-management-diploma", title: "Strategic Management", status: "Active", students: 1248, modules: 8 },
+  { id: "c2", slug: "digital-transformation-diploma", title: "Business Operations & Management", status: "Active", students: 842, modules: 6 },
+  { id: "c3", slug: "leadership-team-management-diploma", title: "Leadership & Team Management", status: "Active", students: 693, modules: 5 },
+  { id: "c4", slug: "pmp-certification-prep", title: "Business Analytics", status: "Archived", students: 310, modules: 7 },
 ];
 
 type LessonKind = "video" | "pdf" | "ppt" | "quiz" | "assignment";
@@ -169,7 +178,11 @@ export function InstructorCoursesView() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm"><ChevronDown className="size-4" aria-hidden="true" />Expand All</Button>
-                    <Button size="sm"><Upload className="size-4" aria-hidden="true" />Upload Material</Button>
+                    <Button asChild size="sm">
+                      <Link href={routes.instructor.courseCurriculum(selected.slug)}>
+                        <Layers className="size-4" aria-hidden="true" />Edit Curriculum
+                      </Link>
+                    </Button>
                   </div>
                 </div>
                 <ul className="mt-4 space-y-2">

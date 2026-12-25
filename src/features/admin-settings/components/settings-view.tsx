@@ -32,7 +32,12 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { Logo } from "@/components/layout/logo";
 import { updatePlatformSettingsAction } from "@/features/admin-settings/actions";
-import type { PlatformSettings } from "@/features/admin-settings/data";
+import type {
+  PlatformSettings,
+  SecretKey,
+  SettingsSecrets,
+  SettingsUpdateInput,
+} from "@/features/admin-settings/types";
 import { cn } from "@/lib/utils";
 
 type SectionKey =
@@ -73,19 +78,39 @@ export function SettingsView({ settings }: { settings: PlatformSettings }) {
   const current = SECTIONS.find((s) => s.key === section)!;
 
   const [form, setForm] = useState<PlatformSettings>(settings);
+  const [secrets, setSecrets] = useState<Partial<SettingsSecrets>>({});
   const [saving, startSave] = useTransition();
 
   function set<K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  function setSecret(key: SecretKey, value: string) {
+    setSecrets((prev) => ({ ...prev, [key]: value }));
+  }
+
   const canSave = IMPLEMENTED.has(section);
 
   function save() {
     startSave(async () => {
-      const res = await updatePlatformSettingsAction(form);
+      // Drop the read-only secret flags; include only secrets the user typed.
+      const {
+        smtpPasswordSet: _a,
+        stripeSecretKeySet: _b,
+        paypalSecretSet: _c,
+        recaptchaSecretKeySet: _d,
+        ...nonSecret
+      } = form;
+      void _a; void _b; void _c; void _d;
+      const input: SettingsUpdateInput = { ...nonSecret };
+      for (const key of Object.keys(secrets) as SecretKey[]) {
+        const value = secrets[key];
+        if (value && value.trim()) input[key] = value;
+      }
+      const res = await updatePlatformSettingsAction(input);
       if (res.ok) {
         success("Settings saved.");
+        setSecrets({});
         router.refresh();
       } else {
         error(res.error);
@@ -139,7 +164,14 @@ export function SettingsView({ settings }: { settings: PlatformSettings }) {
           )}
         </div>
 
-        <SectionContent section={section} current={current} form={form} set={set} />
+        <SectionContent
+          section={section}
+          current={current}
+          form={form}
+          set={set}
+          secrets={secrets}
+          setSecret={setSecret}
+        />
       </div>
     </div>
   );
@@ -155,6 +187,11 @@ const IMPLEMENTED = new Set<SectionKey>([
   "certificates",
   "localization",
   "payments",
+  "branding",
+  "email-templates",
+  "integrations",
+  "roles",
+  "backup",
 ]);
 
 const SECTION_HINT: Partial<Record<SectionKey, string>> = {
@@ -166,11 +203,21 @@ const SECTION_HINT: Partial<Record<SectionKey, string>> = {
   certificates: "Completion certificates issued to learners.",
   localization: "Language and right-to-left layout preferences.",
   payments: "Commission, payouts, and which payment methods are accepted.",
+  branding: "Logo, colors, footer, and social links for the public site.",
+  "email-templates": "Sender identity, SMTP, and transactional email templates.",
+  integrations: "Third-party keys and gateway credentials.",
+  roles: "Default roles and account security policy.",
+  backup: "Automated backups and maintenance mode.",
 };
 
-type SectionProps = {
+type FieldProps = {
   form: PlatformSettings;
   set: <K extends keyof PlatformSettings>(key: K, value: PlatformSettings[K]) => void;
+};
+
+type SecretSectionProps = FieldProps & {
+  secrets: Partial<SettingsSecrets>;
+  setSecret: (key: SecretKey, value: string) => void;
 };
 
 function SectionContent({
@@ -178,7 +225,9 @@ function SectionContent({
   current,
   form,
   set,
-}: SectionProps & { section: SectionKey; current: (typeof SECTIONS)[number] }) {
+  secrets,
+  setSecret,
+}: SecretSectionProps & { section: SectionKey; current: (typeof SECTIONS)[number] }) {
   switch (section) {
     case "general":
       return <GeneralSettings form={form} set={set} />;
@@ -196,12 +245,22 @@ function SectionContent({
       return <LocalizationSettings form={form} set={set} />;
     case "payments":
       return <PaymentSettings form={form} set={set} />;
+    case "branding":
+      return <BrandingSettings form={form} set={set} />;
+    case "email-templates":
+      return <EmailSettings form={form} set={set} secrets={secrets} setSecret={setSecret} />;
+    case "integrations":
+      return <IntegrationSettings form={form} set={set} secrets={secrets} setSecret={setSecret} />;
+    case "roles":
+      return <RoleSettings form={form} set={set} />;
+    case "backup":
+      return <BackupSettings form={form} set={set} />;
     default:
       return <Placeholder label={current.label} Icon={current.icon} />;
   }
 }
 
-function GeneralSettings({ form, set }: SectionProps) {
+function GeneralSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       {/* Platform Information */}
@@ -290,7 +349,7 @@ function GeneralSettings({ form, set }: SectionProps) {
   );
 }
 
-function NotificationSettings({ form, set }: SectionProps) {
+function NotificationSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6">
       <section className="rounded-xl border border-border p-5">
@@ -309,7 +368,7 @@ function NotificationSettings({ form, set }: SectionProps) {
   );
 }
 
-function CourseSettings({ form, set }: SectionProps) {
+function CourseSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-xl border border-border p-5">
@@ -336,7 +395,7 @@ function CourseSettings({ form, set }: SectionProps) {
   );
 }
 
-function EnrollmentSettings({ form, set }: SectionProps) {
+function EnrollmentSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-xl border border-border p-5">
@@ -372,7 +431,7 @@ function EnrollmentSettings({ form, set }: SectionProps) {
   );
 }
 
-function SeoSettings({ form, set }: SectionProps) {
+function SeoSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-xl border border-border p-5">
@@ -417,7 +476,7 @@ function SeoSettings({ form, set }: SectionProps) {
   );
 }
 
-function CertificateSettings({ form, set }: SectionProps) {
+function CertificateSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-xl border border-border p-5">
@@ -452,7 +511,7 @@ function CertificateSettings({ form, set }: SectionProps) {
   );
 }
 
-function LocalizationSettings({ form, set }: SectionProps) {
+function LocalizationSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-xl border border-border p-5">
@@ -472,7 +531,7 @@ function LocalizationSettings({ form, set }: SectionProps) {
   );
 }
 
-function PaymentSettings({ form, set }: SectionProps) {
+function PaymentSettings({ form, set }: FieldProps) {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-xl border border-border p-5">
@@ -535,8 +594,232 @@ function PaymentSettings({ form, set }: SectionProps) {
   );
 }
 
+function BrandingSettings({ form, set }: FieldProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Palette className="size-5 text-primary" aria-hidden="true" />
+          Brand Identity
+        </h3>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="Logo URL">
+            <input value={form.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} placeholder="https://…/logo.svg" className={inputCls} />
+          </Field>
+          <Field label="Favicon URL">
+            <input value={form.faviconUrl} onChange={(e) => set("faviconUrl", e.target.value)} placeholder="https://…/favicon.png" className={inputCls} />
+          </Field>
+          <ColorField label="Primary Color" value={form.primaryColor} onChange={(v) => set("primaryColor", v)} />
+          <ColorField label="Accent Color" value={form.accentColor} onChange={(v) => set("accentColor", v)} />
+        </div>
+        <div className="mt-5">
+          <Field label="Footer Text">
+            <input value={form.footerText} onChange={(e) => set("footerText", e.target.value)} className={inputCls} />
+          </Field>
+        </div>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Globe className="size-5 text-primary" aria-hidden="true" />
+          Social Links
+        </h3>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="Twitter / X"><input value={form.socialTwitter} onChange={(e) => set("socialTwitter", e.target.value)} placeholder="https://x.com/…" className={inputCls} /></Field>
+          <Field label="LinkedIn"><input value={form.socialLinkedin} onChange={(e) => set("socialLinkedin", e.target.value)} placeholder="https://linkedin.com/company/…" className={inputCls} /></Field>
+          <Field label="Facebook"><input value={form.socialFacebook} onChange={(e) => set("socialFacebook", e.target.value)} placeholder="https://facebook.com/…" className={inputCls} /></Field>
+          <Field label="Instagram"><input value={form.socialInstagram} onChange={(e) => set("socialInstagram", e.target.value)} placeholder="https://instagram.com/…" className={inputCls} /></Field>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function EmailSettings({ form, set, secrets, setSecret }: SecretSectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Mail className="size-5 text-primary" aria-hidden="true" />
+          Sender & SMTP
+        </h3>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="From Name"><input value={form.emailFromName} onChange={(e) => set("emailFromName", e.target.value)} className={inputCls} /></Field>
+          <Field label="From Address"><input type="email" value={form.emailFromAddress} onChange={(e) => set("emailFromAddress", e.target.value)} className={inputCls} /></Field>
+          <Field label="SMTP Host"><input value={form.smtpHost} onChange={(e) => set("smtpHost", e.target.value)} placeholder="smtp.example.com" className={inputCls} /></Field>
+          <Field label="SMTP Port"><input type="number" min={0} max={65535} value={form.smtpPort} onChange={(e) => set("smtpPort", Math.max(0, Number(e.target.value) || 0))} className={inputCls} /></Field>
+          <Field label="SMTP Username"><input value={form.smtpUser} onChange={(e) => set("smtpUser", e.target.value)} className={inputCls} /></Field>
+          <SecretField label="SMTP Password" isSet={form.smtpPasswordSet} value={secrets.smtpPassword ?? ""} onChange={(v) => setSecret("smtpPassword", v)} />
+        </div>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Mail className="size-5 text-primary" aria-hidden="true" />
+          Templates
+        </h3>
+        <p className="mt-1 text-caption text-ink-subtle">
+          Use {"{{name}}"} and {"{{course}}"} as placeholders.
+        </p>
+        <div className="mt-4 space-y-5">
+          <Field label="Welcome Email — Subject"><input value={form.emailWelcomeSubject} onChange={(e) => set("emailWelcomeSubject", e.target.value)} className={inputCls} /></Field>
+          <Field label="Welcome Email — Body">
+            <textarea value={form.emailWelcomeBody} onChange={(e) => set("emailWelcomeBody", e.target.value)} rows={4} className={cn(inputCls, "h-auto py-3 leading-relaxed")} />
+          </Field>
+          <Field label="Enrollment Email — Subject"><input value={form.emailEnrollmentSubject} onChange={(e) => set("emailEnrollmentSubject", e.target.value)} className={inputCls} /></Field>
+          <Field label="Enrollment Email — Body">
+            <textarea value={form.emailEnrollmentBody} onChange={(e) => set("emailEnrollmentBody", e.target.value)} rows={4} className={cn(inputCls, "h-auto py-3 leading-relaxed")} />
+          </Field>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function IntegrationSettings({ form, set, secrets, setSecret }: SecretSectionProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <CreditCard className="size-5 text-primary" aria-hidden="true" />
+          Payment Gateways
+        </h3>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="Stripe Publishable Key"><input value={form.stripePublishableKey} onChange={(e) => set("stripePublishableKey", e.target.value)} placeholder="pk_live_…" className={inputCls} /></Field>
+          <SecretField label="Stripe Secret Key" isSet={form.stripeSecretKeySet} value={secrets.stripeSecretKey ?? ""} onChange={(v) => setSecret("stripeSecretKey", v)} placeholder="sk_live_…" />
+          <Field label="PayPal Client ID"><input value={form.paypalClientId} onChange={(e) => set("paypalClientId", e.target.value)} className={inputCls} /></Field>
+          <SecretField label="PayPal Secret" isSet={form.paypalSecretSet} value={secrets.paypalSecret ?? ""} onChange={(v) => setSecret("paypalSecret", v)} />
+        </div>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Code2 className="size-5 text-primary" aria-hidden="true" />
+          Other Services
+        </h3>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="Zoom API Key"><input value={form.zoomApiKey} onChange={(e) => set("zoomApiKey", e.target.value)} className={inputCls} /></Field>
+          <Field label="reCAPTCHA Site Key"><input value={form.recaptchaSiteKey} onChange={(e) => set("recaptchaSiteKey", e.target.value)} className={inputCls} /></Field>
+          <SecretField label="reCAPTCHA Secret Key" isSet={form.recaptchaSecretKeySet} value={secrets.recaptchaSecretKey ?? ""} onChange={(v) => setSecret("recaptchaSecretKey", v)} />
+        </div>
+        <ul className="mt-5">
+          <PrefRow icon={Lock} title="Enable reCAPTCHA" hint="Protect sign-up and login forms with reCAPTCHA." checked={form.enableRecaptcha} onChange={(v) => set("enableRecaptcha", v)} />
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function RoleSettings({ form, set }: FieldProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Users className="size-5 text-primary" aria-hidden="true" />
+          Account Policy
+        </h3>
+        <div className="mt-4">
+          <SelectRow icon={Users} label="Default Role for New Users" value={form.defaultUserRole} onChange={(v) => set("defaultUserRole", v)} options={["Student", "Instructor"]} />
+        </div>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Users} title="Allow Admin Invites" hint="Admins can invite new team members by email." checked={form.allowAdminInvites} onChange={(v) => set("allowAdminInvites", v)} />
+          <PrefRow icon={Layers} title="Instructors Can Publish" hint="Let instructors publish courses without admin review." checked={form.instructorsCanPublish} onChange={(v) => set("instructorsCanPublish", v)} />
+          <PrefRow icon={Lock} title="Require Strong Passwords" hint="Enforce a minimum password strength at sign-up." checked={form.requireStrongPasswords} onChange={(v) => set("requireStrongPasswords", v)} />
+        </ul>
+        <div className="mt-5 max-w-xs">
+          <Field label="Session Timeout (minutes)">
+            <input type="number" min={5} max={43200} value={form.sessionTimeoutMins} onChange={(e) => set("sessionTimeoutMins", Math.max(5, Number(e.target.value) || 5))} className={inputCls} />
+          </Field>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function BackupSettings({ form, set }: FieldProps) {
+  return (
+    <div className="mt-6 space-y-6">
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Database className="size-5 text-primary" aria-hidden="true" />
+          Backups
+        </h3>
+        <ul className="mt-4 space-y-4">
+          <PrefRow icon={Database} title="Automatic Backups" hint="Back up the database on a schedule." checked={form.autoBackupEnabled} onChange={(v) => set("autoBackupEnabled", v)} />
+        </ul>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <SelectRow icon={Calendar} label="Backup Frequency" value={form.backupFrequency} onChange={(v) => set("backupFrequency", v)} options={["Daily", "Weekly", "Monthly"]} />
+          <Field label="Retention (days)">
+            <input type="number" min={1} max={3650} value={form.backupRetentionDays} onChange={(e) => set("backupRetentionDays", Math.max(1, Number(e.target.value) || 1))} className={inputCls} />
+          </Field>
+        </div>
+      </section>
+      <section className="rounded-xl border border-border p-5">
+        <h3 className="inline-flex items-center gap-2 text-h4 text-ink">
+          <Lock className="size-5 text-primary" aria-hidden="true" />
+          Maintenance
+        </h3>
+        <div className="mt-4">
+          <Field label="Maintenance Message">
+            <textarea value={form.maintenanceMessage} onChange={(e) => set("maintenanceMessage", e.target.value)} rows={3} className={cn(inputCls, "h-auto py-3 leading-relaxed")} />
+            <p className="mt-1 text-caption text-ink-subtle">Shown to visitors when Maintenance Mode (General) is on.</p>
+          </Field>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 const inputCls =
   "h-11 w-full rounded-lg border border-border-input bg-surface px-4 text-body-sm text-ink outline-none placeholder:text-ink-subtle focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary-50";
+
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const safe = /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#000000";
+  return (
+    <Field label={label}>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          value={safe}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+          className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-border-input bg-surface p-1"
+        />
+        <input value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} />
+      </div>
+    </Field>
+  );
+}
+
+function SecretField({
+  label,
+  isSet,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  isSet: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <Field label={label}>
+      <div className="relative flex items-center">
+        <Lock className="pointer-events-none absolute start-3 size-4 text-ink-subtle" aria-hidden="true" />
+        <input
+          type="password"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete="new-password"
+          placeholder={isSet ? "•••••••• saved — leave blank to keep" : (placeholder ?? "Not set")}
+          className={cn(inputCls, "ps-9")}
+        />
+      </div>
+      {isSet && (
+        <p className="mt-1 text-caption text-success">Configured. Enter a new value only to replace it.</p>
+      )}
+    </Field>
+  );
+}
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

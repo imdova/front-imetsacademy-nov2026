@@ -1,16 +1,21 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
-import { updatePlatformSettings, type PlatformSettings } from "@/features/admin-settings/data";
+import { updatePlatformSettings } from "@/features/admin-settings/data";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
 
-export type SettingsActionResult =
-  | { ok: true }
-  | { ok: false; error: string };
+export type SettingsActionResult = { ok: true } | { ok: false; error: string };
 
-const settingsPatchSchema = z.object({
+const hex = z
+  .string()
+  .trim()
+  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Use a hex color like #1b2fd9");
+const url = z.union([z.literal(""), z.url("Enter a valid URL")]);
+
+const settingsSchema = z.object({
+  // General
   platformName: z.string().trim().min(1, "Platform name is required.").max(80),
   tagline: z.string().trim().max(120),
   supportEmail: z.string().trim().email("Enter a valid support email."),
@@ -60,19 +65,62 @@ const settingsPatchSchema = z.object({
   enableStripe: z.boolean(),
   enablePaypal: z.boolean(),
   enableBankTransfer: z.boolean(),
+  // Site & branding
+  logoUrl: url,
+  faviconUrl: url,
+  primaryColor: hex,
+  accentColor: hex,
+  footerText: z.string().trim().max(200),
+  socialTwitter: url,
+  socialLinkedin: url,
+  socialFacebook: url,
+  socialInstagram: url,
+  // Email & SMTP
+  emailFromName: z.string().trim().max(80),
+  emailFromAddress: z.union([z.literal(""), z.email("Enter a valid email.")]),
+  smtpHost: z.string().trim().max(120),
+  smtpPort: z.number().int().min(0).max(65535),
+  smtpUser: z.string().trim().max(120),
+  emailWelcomeSubject: z.string().trim().max(160),
+  emailWelcomeBody: z.string().trim().max(2000),
+  emailEnrollmentSubject: z.string().trim().max(160),
+  emailEnrollmentBody: z.string().trim().max(2000),
+  // Integrations
+  stripePublishableKey: z.string().trim().max(200),
+  paypalClientId: z.string().trim().max(200),
+  zoomApiKey: z.string().trim().max(200),
+  enableRecaptcha: z.boolean(),
+  recaptchaSiteKey: z.string().trim().max(200),
+  // User & roles
+  defaultUserRole: z.string().trim().min(1),
+  allowAdminInvites: z.boolean(),
+  instructorsCanPublish: z.boolean(),
+  requireStrongPasswords: z.boolean(),
+  sessionTimeoutMins: z.number().int().min(5).max(43200),
+  // Backup & maintenance
+  autoBackupEnabled: z.boolean(),
+  backupFrequency: z.string().trim().min(1),
+  backupRetentionDays: z.number().int().min(1).max(3650),
+  maintenanceMessage: z.string().trim().max(500),
+  // Secrets (optional — empty/absent leaves the stored value unchanged)
+  smtpPassword: z.string().max(400).optional(),
+  stripeSecretKey: z.string().max(400).optional(),
+  paypalSecret: z.string().max(400).optional(),
+  recaptchaSecretKey: z.string().max(400).optional(),
 });
 
-/** Persist the general platform settings. */
+/** Persist platform settings (all sections). */
 export async function updatePlatformSettingsAction(
-  input: PlatformSettings,
+  input: unknown,
 ): Promise<SettingsActionResult> {
-  const parsed = settingsPatchSchema.safeParse(input);
+  const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid settings." };
   }
   try {
     await updatePlatformSettings(parsed.data);
     revalidatePath(routes.admin.settings);
+    updateTag("settings");
     logger.info("Platform settings updated");
     return { ok: true };
   } catch (error) {

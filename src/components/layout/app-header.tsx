@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Bell, ChevronDown, CircleHelp, Search } from "lucide-react";
-import { adminUser } from "@/config/admin";
 import { routes } from "@/config/routes";
+import { getAdminIdentity } from "@/lib/auth/identity";
+import { signOutAction } from "@/features/auth/actions";
 import { Avatar } from "@/components/shared/avatar";
 import { AdminMobileSidebar } from "@/components/layout/admin-mobile-sidebar";
 
 /** Admin top bar: search, help, notifications, user menu. */
-export function AppHeader() {
+export async function AppHeader() {
+  const user = await getAdminIdentity();
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
       <AdminMobileSidebar />
@@ -43,10 +45,10 @@ export function AppHeader() {
 
         <details className="group relative ms-1">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md p-1 hover:bg-surface-alt [&::-webkit-details-marker]:hidden">
-            <Avatar initials={adminUser.initials} size="md" />
+            <Avatar initials={user.initials} size="md" />
             <span className="hidden text-start sm:block">
-              <span className="block text-body-sm font-semibold text-ink">{adminUser.name}</span>
-              <span className="block text-caption text-ink-subtle">{adminUser.role}</span>
+              <span className="block text-body-sm font-semibold text-ink">{user.name}</span>
+              <span className="block text-caption text-ink-subtle">{user.role}</span>
             </span>
             <ChevronDown
               className="size-4 text-ink-subtle transition-transform group-open:rotate-180"
@@ -60,9 +62,14 @@ export function AppHeader() {
             <Link href={routes.admin.settings} className="block rounded px-3 py-2 text-body-sm text-ink hover:bg-surface-alt">
               Settings
             </Link>
-            <Link href={routes.signIn} className="block rounded px-3 py-2 text-body-sm text-danger hover:bg-danger-50">
-              Sign out
-            </Link>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="block w-full rounded px-3 py-2 text-start text-body-sm text-danger hover:bg-danger-50"
+              >
+                Sign out
+              </button>
+            </form>
           </div>
         </details>
       </div>

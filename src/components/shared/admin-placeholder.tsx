@@ -18,7 +18,7 @@ export function AdminPlaceholder({
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-surface px-6 py-16 text-center">
         <Badge variant="info">Coming soon</Badge>
         <p className="text-body-sm max-w-md text-ink-muted">
-          This admin section is on the way. Send the design and I&apos;ll build it next.
+          This section isn&apos;t available yet. It&apos;s planned for an upcoming release.
         </p>
       </div>
     </div>

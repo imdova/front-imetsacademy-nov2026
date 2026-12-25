@@ -57,20 +57,20 @@ export default async function AdminCourseDetailPage({
               Preview
             </Link>
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="Duplicating is coming soon">
             <Copy className="size-4" aria-hidden="true" />
             Duplicate
           </Button>
-          <Button asChild>
-            <Link href={routes.admin.newCourse}>
-              <Pencil className="size-4" aria-hidden="true" />
-              Edit Course
-            </Link>
+          <Button disabled title="Course editing is coming soon">
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit Course
           </Button>
           <button
             type="button"
-            aria-label="More actions"
-            className="inline-flex size-10 items-center justify-center rounded-md border border-border-input text-ink-muted hover:border-primary hover:text-primary"
+            disabled
+            aria-label="More actions (coming soon)"
+            title="Coming soon"
+            className="inline-flex size-10 items-center justify-center rounded-md border border-border-input text-ink-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <MoreVertical className="size-5" aria-hidden="true" />
           </button>

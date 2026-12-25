@@ -290,7 +290,7 @@ export function QuizBuilder({ cancelHref }: { cancelHref: string }) {
         <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-6 py-20 text-center">
           <span className="flex size-12 items-center justify-center rounded-xl bg-primary-50 text-primary"><ListChecks className="size-6" aria-hidden="true" /></span>
           <p className="text-h4 text-ink">{STEPS[step]}</p>
-          <p className="max-w-sm text-body-sm text-ink-subtle">This step is part of the builder preview and will be wired to the backend next.</p>
+          <p className="max-w-sm text-body-sm text-ink-subtle">This step isn’t available yet. It’s planned for an upcoming release.</p>
           <Button variant="outline" className="mt-2" onClick={() => setStep(0)}>Back to Quiz Details</Button>
         </div>
       )}

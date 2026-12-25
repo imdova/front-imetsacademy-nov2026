@@ -53,9 +53,3 @@ export const adminNav: AdminNavItem[] = [
   { label: "Reports", href: routes.admin.reports, icon: "reports" },
   { label: "Settings", href: routes.admin.settings, icon: "settings" },
 ];
-
-export const adminUser = {
-  name: "Ahmed Mahmoud",
-  role: "Platform Admin",
-  initials: "AM",
-};

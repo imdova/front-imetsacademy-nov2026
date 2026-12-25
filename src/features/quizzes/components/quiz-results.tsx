@@ -244,7 +244,7 @@ export function QuizResults({ passed }: { passed: boolean }) {
                 {(() => { const Icon = TABS.find((t) => t.key === tab)!.icon; return <Icon className="size-6" aria-hidden="true" />; })()}
               </span>
               <p className="text-h4 text-ink">{TABS.find((t) => t.key === tab)!.label}</p>
-              <p className="max-w-sm text-body-sm text-ink-subtle">This view is part of the results preview and will be wired to the backend next.</p>
+              <p className="max-w-sm text-body-sm text-ink-subtle">This view isn’t available yet. It’s planned for an upcoming release.</p>
             </div>
           )}
         </div>

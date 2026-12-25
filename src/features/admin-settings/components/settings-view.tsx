@@ -286,7 +286,7 @@ function Placeholder({ label, Icon }: { label: string; Icon: LucideIcon }) {
       </span>
       <p className="text-h4 text-ink">{label}</p>
       <p className="max-w-sm text-body-sm text-ink-subtle">
-        This settings section is part of the admin preview and will be wired to the backend next.
+        This settings section isn’t available yet. It’s planned for an upcoming release.
       </p>
     </div>
   );

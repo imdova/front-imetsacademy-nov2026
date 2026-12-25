@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { serverEnv } from "@/lib/env.server";
 import { routes } from "@/config/routes";
 import { logger } from "@/lib/logger";
@@ -71,4 +72,17 @@ export async function registerAction(values: RegisterValues): Promise<AuthResult
 
 export async function logoutAction(): Promise<void> {
   await clearSession();
+}
+
+/** Form action: revoke the session (best-effort) and return to sign-in. */
+export async function signOutAction(): Promise<void> {
+  if (serverEnv.DATA_SOURCE === "api") {
+    try {
+      await authApi.logout();
+    } catch {
+      // Ignore network/revocation errors — we still clear the local session.
+    }
+  }
+  await clearSession();
+  redirect(routes.signIn);
 }

@@ -196,7 +196,7 @@ export function CourseDetailView({ course }: { course: CourseWithRelations }) {
             </span>
             <p className="text-h4 text-ink">{TABS.find((t) => t.key === tab)!.label}</p>
             <p className="max-w-sm text-body-sm text-ink-subtle">
-              This section is part of the admin preview and will be wired to the backend next.
+              This section isn’t available yet. It’s planned for an upcoming release.
             </p>
           </div>
         )}

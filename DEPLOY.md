@@ -13,6 +13,19 @@ Next.js runs on `127.0.0.1:3000`; Nginx terminates TLS for `test.imetsacademy.co
 
 ---
 
+## Quick start (scripted)
+
+After cloning (step 2), steps 1, 5 can be done in one command:
+
+```bash
+sudo ./bootstrap.sh            # Node/pnpm/pm2/nginx + nginx site + HTTPS
+```
+
+Then create `.env.production` (step 3) and run `./deploy.sh` (step 4).
+Pass `--no-ssl` to skip certbot, or `--email you@example.com` for a
+non-interactive cert. Deploy the backend first. The manual steps below
+do the same thing by hand.
+
 ## 1. One-time server setup
 
 ```bash

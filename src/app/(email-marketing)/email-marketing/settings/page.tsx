@@ -14,7 +14,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { EmCard, PageHeader, Pill, StatusBadge } from "@/components/email-marketing/em-ui";
+import { EmCard, PageHeader, Pill } from "@/components/email-marketing/em-ui";
 import { EmTabs } from "@/components/email-marketing/em-tabs";
 import { cn } from "@/lib/utils";
 
